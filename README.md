@@ -442,6 +442,17 @@ takes, plus 1 MiB for the menus). A 100 MB Windows ESP can be that full: the ins
 failing with `esp_failed` after copying the whole system. A copy to the ESP that fails later with less than 1 MiB left
 is `esp_full` too. An ESP that does not mount at that point is left to the boot step, as before.
 
+**Which boot partition (#630).** `find_esp` takes only an ESP the firmware can read and the scan could mount: FAT
+(`vfat`), measured read-only without failing, not on the live drive, not on a disk written with an ISO. Of those, the one
+on the target's disk comes first; else the one the firmware starts (`boot_rank`: the first entry of `BootCurrent`, then
+`BootOrder`, whose hard drive node names that partition, matched by partition number and GPT GUID or MBR id); else one
+on an internal disk; else any other. An ESP on another disk than the install is normal on UEFI (a second disk added
+next to the system's, with the ESP of the first one), and an "ESP" that is not FAT, such as a data partition with
+GParted's boot flag on GPT, is no longer taken (it failed with `esp_failed` at the end of the install). A partition the
+kernel already holds read-only somewhere is mounted read-only too and then remounted read-write (`linux_mount`): a
+second read-write mount of it fails with `EBUSY`. The log names the boot partition and, when it fails, whether mounting
+or copying failed and why.
+
 ## Secure Boot
 
 The computer starts shim (signed by Microsoft, trusted by every Secure Boot firmware), shim starts our GRUB and

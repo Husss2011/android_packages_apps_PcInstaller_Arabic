@@ -40,6 +40,7 @@ import org.lineageos.pcinstaller.core.PackageInfo
 import org.lineageos.pcinstaller.core.PackageType
 import org.lineageos.pcinstaller.core.Patch
 import org.lineageos.pcinstaller.core.SourceInfo
+import org.lineageos.pcinstaller.core.ShrinkOffer
 import org.lineageos.pcinstaller.core.SpaceOffer
 import org.lineageos.pcinstaller.core.SystemForm
 import org.lineageos.pcinstaller.core.Updates
@@ -503,6 +504,45 @@ class InstallerViewModel(application: Application) : AndroidViewModel(applicatio
             val partition = partitions.firstOrNull { it.name == name } ?: return@fold FlowEvent.InspectFailed(InstallError.UNKNOWN_PARTITION)
             installer.inspect(partition.name, state.value.folder).fold({ FlowEvent.PartitionChosen(partition, it) }, FlowEvent::InspectFailed)
         }, FlowEvent::SpaceFailed)
+
+    /**
+     * "Resize..." on a partition (#574): pc-disksd measures how far it can shrink (ntfsresize reads the whole volume,
+     * which can take a while), then the dialog opens.
+     */
+    fun askShrink(disk: DiskInfo, partition: Partition) {
+        val source = state.value.source
+        runTask { readShrink(disk, partition, source) }
+    }
+
+    private fun readShrink(disk: DiskInfo, partition: Partition, source: SourceInfo?): FlowEvent =
+        withPreparation { prep, _ ->
+            prep.readShrinkLimits(partition, source).fold({ FlowEvent.ShrinkReady(disk, partition, it) }, FlowEvent::ShrinkFailed)
+        } ?: FlowEvent.ShrinkFailed(InstallError.DAEMON_UNREACHABLE)
+
+    fun chooseShrinkSize(bytes: Long) = on(FlowEvent.ShrinkSizeChosen(bytes))
+
+    fun cancelShrink() = on(FlowEvent.ShrinkCancelled)
+
+    /** The person confirmed the size: the file system, then the partition; the freed space then shows under the disk. */
+    fun confirmShrink() {
+        val offer = state.value.shrink ?: return
+        if (_busy.value) return
+        val source = state.value.source
+        on(FlowEvent.ShrinkStarted)
+        runTask { shrinkPartition(offer, source) }
+    }
+
+    private fun shrinkPartition(offer: ShrinkOffer, source: SourceInfo?): FlowEvent =
+        withPreparation { prep, installer ->
+            prep.shrinkPartition(offer, source) { onProgress(InstallStep.PREPARE, it) }
+                .fold({ findShrunk(prep, installer, source) }, FlowEvent::ShrinkFailed)
+        } ?: FlowEvent.ShrinkFailed(InstallError.DAEMON_UNREACHABLE)
+
+    private fun findShrunk(prep: DiskPreparation, installer: InstallerClient, source: SourceInfo?): FlowEvent =
+        installer.partitions().fold(
+            { partitions -> FlowEvent.ShrinkDone(partitions, prep.findDisks(source).fold({ it }, { state.value.disks })) },
+            FlowEvent::ShrinkFailed,
+        )
 
     /** On an installed system: look for a live USB drive with a newer system. */
     fun findUpdate() = runDaemon(FlowEvent::UpdateMissing) { client ->

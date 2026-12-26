@@ -46,7 +46,7 @@ private val SCREEN_STEPS = mapOf(
 
 /** Formatting a disk and creating its boot partition happen on the disk step; installing is the last one. */
 private val TASK_STEPS = mapOf(
-    Task.INSTALL to 4, Task.UPDATE to 4, Task.DOWNLOAD_GOOGLE_APPS to 4, Task.FORMAT_DISK to 1, Task.CREATE_ESP to 1, Task.CREATE_PARTITION to 1,
+    Task.INSTALL to 4, Task.UPDATE to 4, Task.DOWNLOAD_GOOGLE_APPS to 4, Task.FORMAT_DISK to 1, Task.CREATE_ESP to 1, Task.CREATE_PARTITION to 1, Task.SHRINK to 1,
 )
 
 /** Where the screens are going: steps only grow, so a screen further along slides in from the right. */
@@ -135,6 +135,10 @@ fun InstallerApp(viewModel: InstallerViewModel, isLive: Boolean, onReboot: () ->
         askUseSpace = viewModel::askUseSpace,
         cancelUseSpace = viewModel::cancelUseSpace,
         confirmUseSpace = viewModel::confirmUseSpace,
+        askShrink = viewModel::askShrink,
+        chooseShrinkSize = viewModel::chooseShrinkSize,
+        cancelShrink = viewModel::cancelShrink,
+        confirmShrink = viewModel::confirmShrink,
         setKeepSettings = viewModel::setKeepSettings,
         chooseGoogleApps = viewModel::chooseGoogleApps,
         installWithoutGoogleApps = viewModel::installWithoutGoogleApps,

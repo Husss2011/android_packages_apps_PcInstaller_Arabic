@@ -73,7 +73,19 @@ data class DiskInfo(
     val freeSpaces: List<FreeGap> = emptyList(),
     /** How many more partitions the table takes (MBR: four primary ones). */
     val freeSlots: Int = 0,
+    /** Partitions of this disk that can be shrunk to free space (#574): their names. */
+    val shrinkable: Set<String> = emptySet(),
 )
+
+/**
+ * A partition the person asked to shrink (#574): [target] is its new size, between [ShrinkLimits.min] and [maxTarget]
+ * (whole MiB). What it gives up becomes free space of the disk, which the disk card then offers for LineageOS.
+ */
+data class ShrinkOffer(val disk: DiskInfo, val partition: Partition, val limits: ShrinkLimits, val target: Long) {
+    /** It keeps at least its file system's minimum and gives at least [DiskCatalog.MIN_FREE_SPACE]. */
+    val maxTarget: Long get() = DiskCatalog.floorMib(limits.size - DiskCatalog.MIN_FREE_SPACE)
+    val freed: Long get() = limits.size - target
+}
 
 /** Free space the person clicked to make a partition for LineageOS in; withEsp: a boot partition goes first. */
 data class SpaceOffer(val disk: DiskInfo, val gap: FreeGap, val withEsp: Boolean)
@@ -294,6 +306,14 @@ enum class InstallError(val code: String) {
     ESP_NO_SPACE("esp_no_space"),
     /** A partition in free space could not be made, or the free space changed. */
     PARTITION_FAILED("partition_failed"),
+    /** Shrinking a partition (#574): it failed or the partition changed; it has too little free space to give. */
+    SHRINK_FAILED("shrink_failed"),
+    SHRINK_NO_ROOM("shrink_no_room"),
+    /** The partition to shrink is mounted (in Files or Disks). */
+    SHRINK_MOUNTED("shrink_mounted"),
+    /** Windows is hibernated (or uses Fast Startup), or left its NTFS volume unclean or marked for a check. */
+    NTFS_HIBERNATED("ntfs_hibernated"),
+    NTFS_DIRTY("ntfs_dirty"),
     /** The disk is in use, is the live drive, or the disk service refused it. */
     DISK_BUSY("disk_busy"),
     /** The disk to format has partitions or a file system now. */

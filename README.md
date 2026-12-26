@@ -2,7 +2,8 @@
 
 Installer for LineageOS for PCs (`lineage_pc_x86_64`, device tree `device/pc/pc_x86_64`). It runs inside the
 live ISO session and installs LineageOS into a folder on a partition the computer already has; nothing is
-repartitioned.
+repartitioned unless the person asks for it (format an empty disk, add a boot partition, a partition in free space,
+or shrink a partition to make that space).
 
 | Part | Where | What |
 |---|---|---|
@@ -34,6 +35,21 @@ the device tree only adds both to `PRODUCT_PACKAGES`.
     a gap that changed (`partition_failed`), a full table, the live drive, or a gap smaller than the system, the
     smallest data and the margin (plus the boot partition); the tile already says when it is too small. Nothing
     else on the disk is touched.
+  - **Make room by shrinking a partition (#574):** a partition pc-disksd can shrink (NTFS, ext4 and Btrfs on a GPT
+    or MBR table, primary entries only; not a boot partition, the live drive or the running system; NTFS only when
+    the build has `ntfsresize`, LIST's `shrinks=`) gets a "Resize..." button under its tile. It is never done unless
+    the person asks for it. The button reads the partition's limits through pc-disksd's `RESIZE_INFO` (for NTFS,
+    `ntfsresize --info`, which reads the whole volume) and opens a dialog in the style of GNOME Disks' Resize: the new
+    size on a slider and as a number in GB, the free space it leaves for LineageOS, the smallest and largest sizes, and
+    a warning to back up first (for NTFS also that Windows checks the partition on its next start). The size goes
+    from the file system's minimum (plus 1%) to the partition's size less 1 GiB, cut to a whole MiB; it starts at
+    32 GiB freed. "Resize" reads the disks again, refuses a partition that changed size or is no longer offered, then
+    `RESIZE` shrinks the file system first (NTFS: a `--no-action` test run, then the real one) and the partition entry
+    after it. The freed space then shows as a "Free space" tile under the disk, used as above. Refusals:
+    `shrink_mounted` (mounted in Files or Disks), `shrink_no_room` (it cannot give 1 GiB), `ntfs_hibernated` (Windows
+    hibernated or with Fast Startup), `ntfs_dirty` (Windows did not shut down cleanly or wants a disk check, also
+    right after a shrink until Windows started once), `shrink_failed`. A BitLocker partition is not offered. FAT32 and
+    exFAT cannot shrink: there is no tool for them in the tree (pc-disksd README, "Limits").
   - **Keep the settings:** a checkbox on the install screen (on by default, live installs only). See "Keep the
     settings" below.
   - **Include Google apps:** a switch on the install screen (live installs only; on by default when the USB drive has
@@ -592,8 +608,9 @@ descriptor and no such zip on the USB drive). The app adds `google_apps_offline`
 install's Google apps choice: the online list cannot be reached, or has no add-on for this build), `daemon_unreachable`, `file_unreadable` (the
 picked file cannot be opened), `network` and `catalog_unreadable` (the online list), `download_failed` and
 `download_damaged` (size or sha256 not the list's), and for the disk work through pc-disksd `disk_busy` (the disk is
-the live drive, in use, or protected), `disk_not_empty`, `format_disk_failed`, `esp_no_space` and `partition_failed`
-(a partition in free space could not be made, or the space changed). Each has a one or two sentence text in
+the live drive, in use, or protected), `disk_not_empty`, `format_disk_failed`, `esp_no_space`, `partition_failed`
+(a partition in free space could not be made, or the space changed), and for shrinking a partition `shrink_failed`,
+`shrink_no_room`, `shrink_mounted`, `ntfs_hibernated` and `ntfs_dirty`. Each has a one or two sentence text in
 `res/values*/strings.xml`.
 
 ### Keep the settings

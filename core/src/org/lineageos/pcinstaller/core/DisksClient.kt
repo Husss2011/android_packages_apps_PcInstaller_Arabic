@@ -20,16 +20,40 @@ data class DiskRow(
 )
 
 /** number 0: the whole disk holds the file system. */
-data class DiskPartRow(val name: String, val disk: String, val number: Int, val fs: String, val isEsp: Boolean)
+data class DiskPartRow(
+    val name: String,
+    val disk: String,
+    val number: Int,
+    val fs: String,
+    val isEsp: Boolean,
+    val size: Long = 0,
+    /** Mounted anywhere (pc-disksd refuses to shrink most file systems while mounted). */
+    val isMounted: Boolean = false,
+    /** The running system or the live drive: pc-disksd never changes it. */
+    val isProtected: Boolean = false,
+    /** MBR logical and extended entries are not resized. */
+    val isInner: Boolean = false,
+)
 
 /** Free space between partitions, in bytes. */
 data class FreeGap(val disk: String, val start: Long, val size: Long, val isExtended: Boolean)
 
-data class DisksSnapshot(val disks: List<DiskRow>, val parts: List<DiskPartRow>, val gaps: List<FreeGap>)
+/** shrinkable: the file systems pc-disksd can shrink on this system (LIST's shrinks=, their tools are in the build). */
+data class DisksSnapshot(
+    val disks: List<DiskRow>,
+    val parts: List<DiskPartRow>,
+    val gaps: List<FreeGap>,
+    val shrinkable: Set<String> = emptySet(),
+)
+
+/** How far a partition can shrink (RESIZE_INFO): min is the smallest size its file system takes, in bytes. */
+data class ShrinkLimits(val min: Long, val size: Long)
 
 /** The steps pc-disksd reports while it creates a partition. */
 enum class DiskStep(val wire: String, val share: Double) {
-    TABLE("table", 0.25), WIPE("wipe", 0.5), FORMAT("format", 0.85), TYPE("type", 1.0), UNKNOWN("", 0.0);
+    TABLE("table", 0.25), WIPE("wipe", 0.5), FORMAT("format", 0.85), TYPE("type", 1.0),
+    /** RESIZE: the file system step (shrinking reports it before TABLE; DiskPreparation has its own shares). */
+    FILESYSTEM("filesystem", 0.0), UNKNOWN("", 0.0);
 
     companion object {
         fun fromWire(wire: String?): DiskStep = entries.firstOrNull { it.wire == wire } ?: UNKNOWN
@@ -47,8 +71,17 @@ class DisksClient(private val transport: Transport) {
             lines.filter { it.word == "DISK" }.map { it.toDiskRow() },
             lines.filter { it.word == "PART" }.map { it.toDiskPartRow() },
             lines.filter { it.word == "FREE" }.map { it.toFreeGap() },
+            lines.last { it.word == "OK" }["shrinks"].orEmpty().split(',').filter { it.isNotEmpty() }.toSet(),
         )
     }
+
+    /** RESIZE_INFO: the smallest size the partition's file system can shrink to. */
+    fun shrinkLimits(partition: String, size: Long): DaemonResult<ShrinkLimits> =
+        request("RESIZE_INFO", "part" to partition) { lines -> ShrinkLimits(lines.last { it.word == "OK" }.long("min"), size) }
+
+    /** RESIZE to a smaller size: the file system first, then the partition entry. */
+    fun shrink(partition: String, size: Long, onStep: (DiskStep) -> Unit): DaemonResult<Unit> =
+        request("RESIZE", "part" to partition, "size" to size, onLine = { m -> m.reportStep(onStep) }) { }
 
     /** Erases the disk and writes an empty table; nothing of the disk may be in use. */
     fun newTable(disk: String, kind: String): DaemonResult<Unit> = request("NEW_TABLE", "disk" to disk, "type" to kind) { }
@@ -97,7 +130,8 @@ class DisksClient(private val transport: Transport) {
         val DISK_ERRORS = mapOf(
             "busy" to InstallError.DISK_BUSY, "mounted" to InstallError.DISK_BUSY, "protected" to InstallError.DISK_BUSY,
             "kernel_busy" to InstallError.DISK_BUSY, "no_space" to InstallError.NO_SPACE,
-            "not_found" to InstallError.UNKNOWN_PARTITION,
+            "not_found" to InstallError.UNKNOWN_PARTITION, "ntfs_hibernated" to InstallError.NTFS_HIBERNATED,
+            "ntfs_dirty" to InstallError.NTFS_DIRTY,
         )
     }
 }
@@ -116,6 +150,8 @@ private fun Message.toDiskRow() = DiskRow(
 
 private fun Message.toDiskPartRow() = DiskPartRow(
     this["name"].orEmpty(), this["disk"].orEmpty(), long("number").toInt(), this["fs"].orEmpty(), flag("esp"),
+    size = long("size"), isMounted = long("mounts") > 0, isProtected = flag("system") || flag("install"),
+    isInner = flag("logical") || flag("extended"),
 )
 
 private fun Message.toFreeGap() = FreeGap(this["disk"].orEmpty(), long("start"), long("size"), flag("extended"))

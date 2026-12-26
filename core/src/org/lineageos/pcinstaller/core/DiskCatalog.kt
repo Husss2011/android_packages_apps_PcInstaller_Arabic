@@ -13,6 +13,12 @@ object DiskCatalog {
     private val TABLE_SLOTS = mapOf("gpt" to 128, "mbr" to 4)
     private const val MBR_LAST_PRIMARY = 4
 
+    /** Shrinking (#574) frees this much by default, or less when the partition cannot give it. */
+    const val DEFAULT_SHRINK = 32L * InstallRules.GIB
+    private val SHRINK_TABLES = setOf("gpt", "mbr")
+    /** The one file system pc-disksd shrinks while mounted (it moves its data itself); the others must be unmounted. */
+    private val SHRINK_MOUNTED = setOf("btrfs")
+
     private val TRANSPORTS = setOf("nvme", "sata", "usb", "mmc", "virtio")
     private val NO_FILE_SYSTEM = setOf("", "unknown")
 
@@ -55,8 +61,30 @@ object DiskCatalog {
             isRemovable = d.isRemovable || d.transport == "usb", isSource = isSource, table = d.table.ifEmpty { "none" },
             partitionCount = numbered.size, hasEsp = numbered.any { it.isEsp } || installed.any { it.disk == d.name && it.isEsp },
             isEmpty = isEmpty, freeSpaces = findFreeSpaces(snapshot.gaps, d.name, freeSlots), freeSlots = freeSlots,
+            shrinkable = findShrinkable(snapshot, d).takeUnless { isSource || d.isReadOnly }.orEmpty(),
         )
     }
+
+    /**
+     * Partitions of the disk pc-disksd can shrink (#574): a primary or GPT entry of a GPT or MBR table, not a boot
+     * partition, not the running system or the live drive, with a file system whose tool is in the build, and big
+     * enough to give [MIN_FREE_SPACE]. A mounted one is listed too: the dialog says to unmount it ([isBlockedByMount]).
+     */
+    fun findShrinkable(snapshot: DisksSnapshot, d: DiskRow): Set<String> =
+        snapshot.parts.filter { p -> p.disk == d.name && d.table in SHRINK_TABLES && isShrinkable(p, snapshot.shrinkable) }
+            .map { it.name }.toSet()
+
+    private fun isShrinkable(p: DiskPartRow, filesystems: Set<String>): Boolean =
+        p.number > 0 && !p.isInner && !p.isEsp && !p.isProtected && p.fs in filesystems && p.size > MIN_FREE_SPACE
+
+    /** pc-disksd refuses to shrink it while it is mounted. */
+    fun isBlockedByMount(p: DiskPartRow): Boolean = p.isMounted && p.fs !in SHRINK_MOUNTED
+
+    /** The size the shrink dialog starts at: [DEFAULT_SHRINK] freed, within what the partition can give. */
+    fun findDefaultTarget(limits: ShrinkLimits): Long =
+        floorMib(limits.size - DEFAULT_SHRINK).coerceAtMost(floorMib(limits.size - MIN_FREE_SPACE)).coerceAtLeast(limits.min)
+
+    fun floorMib(bytes: Long): Long = bytes / MIB * MIB
 
     private fun findTransport(wire: String): String = when {
         wire in TRANSPORTS -> wire

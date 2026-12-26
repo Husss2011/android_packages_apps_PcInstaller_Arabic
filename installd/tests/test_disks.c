@@ -80,8 +80,8 @@ static void lists_file_systems_on_whole_disks(void)
 
 static void prefers_the_esp_on_the_target_disk(void)
 {
-	struct partition list[3] = { { .name = "sdb1", .disk = "sdb", .is_esp = 1 },
-				     { .name = "sda1", .disk = "sda", .is_esp = 1 },
+	struct partition list[3] = { { .name = "sdb1", .disk = "sdb", .fs = "vfat", .is_esp = 1 },
+				     { .name = "sda1", .disk = "sda", .fs = "vfat", .is_esp = 1 },
 				     { .name = "sda3", .disk = "sda" } };
 	CHECK_STR(find_esp(list, 3, &list[2])->name, "sda1");
 	struct partition other = { .name = "sdc1", .disk = "sdc" };

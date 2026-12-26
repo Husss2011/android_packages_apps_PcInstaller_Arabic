@@ -86,6 +86,52 @@ size_t build_load_option(uint8_t *out, size_t cap, const char *description, cons
 	return o.len <= cap ? o.len : 0;
 }
 
+/* ---- decoding ------------------------------------------------------------------------- */
+
+static uint64_t read_le(const uint8_t *p, size_t n)
+{
+	uint64_t v = 0;
+	while (n--)
+		v = v << 8 | p[n];
+	return v;
+}
+
+/* After the attributes (4), the path list length (2) and the UTF-16 description up to its 0. */
+static size_t find_path_list(const uint8_t *option, size_t len, size_t *list_len)
+{
+	size_t at = 6;
+	while (at + 1 < len && (option[at] || option[at + 1]))
+		at += 2;
+	*list_len = len >= 6 ? (size_t)read_le(option + 4, 2) : 0;
+	return at + 2;
+}
+
+static void read_hard_drive(const uint8_t *node, struct efi_disk_location *out)
+{
+	out->number = (uint32_t)read_le(node + 4, 4);
+	out->start = read_le(node + 8, 8);
+	out->size = read_le(node + 16, 8);
+	memcpy(out->signature, node + 24, 16);
+	out->mbr_type = node[40];
+	out->signature_type = node[41];
+}
+
+int find_option_disk(const uint8_t *option, size_t len, struct efi_disk_location *out)
+{
+	size_t list_len = 0, at = find_path_list(option, len, &list_len);
+	size_t end = at + list_len < len ? at + list_len : len;
+	for (size_t node_len; at + 4 <= end && option[at] != 0x7f; at += node_len) {
+		node_len = (size_t)read_le(option + at + 2, 2);
+		if (node_len < 4 || at + node_len > end)
+			return -1;
+		if (option[at] == 4 && option[at + 1] == 1 && node_len >= 42) {
+			read_hard_drive(option + at, out);
+			return 0;
+		}
+	}
+	return -1;
+}
+
 /* ---- boot order ----------------------------------------------------------------------- */
 
 int apply_boot_first(uint16_t *order, int count, int max, uint16_t number)
@@ -263,6 +309,19 @@ static int save_boot_order(const char *dir, uint16_t number)
 	int count = read_efi_var(dir, "BootOrder", order, sizeof order, &len) ? 0 : (int)(len / 2);
 	count = apply_boot_first(order, count, MAX_BOOT_ENTRIES, number);
 	return save_efi_var(dir, "BootOrder", order, (size_t)count * 2);
+}
+
+int read_boot_sequence(const char *dir, uint16_t *order, int max)
+{
+	uint16_t current = 0, listed[MAX_BOOT_ENTRIES];
+	size_t len = 0;
+	int count = 0;
+	if (max > 0 && !read_efi_var(dir, "BootCurrent", &current, sizeof current, &len) && len == 2)
+		order[count++] = current;
+	int listed_count = read_efi_var(dir, "BootOrder", listed, sizeof listed, &len) ? 0 : (int)(len / 2);
+	for (int i = 0; i < listed_count && count < max; i++)
+		order[count++] = listed[i];
+	return count;
 }
 
 int apply_boot_entry(const char *dir, const uint8_t *option, size_t len, uint16_t *number)

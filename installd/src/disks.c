@@ -189,6 +189,7 @@ static void read_partition(const struct sys_env *env, const struct sys_ops *ops,
 	probe_partition(env, p);
 	read_esp_flag(env, p);
 	read_iso_id(env, p->disk, p->disk_iso_id, sizeof p->disk_iso_id);
+	p->is_removable = is_removable_disk(env, p->disk);
 	measure_free(env, ops, p);
 }
 
@@ -254,10 +255,55 @@ static int visit_block_devices(const struct sys_env *env, const struct sys_ops *
 
 /* Partitions first, then disks that have none of their own. The source is marked by the caller: the medium the live
  * system booted from, or, when that cannot be found, the disks with a live system (apply_live_markers). */
+/* ---- the ESP the firmware starts ------------------------------------------------------ */
+
+#define BOOT_SEQUENCE_MAX 64
+
+static int is_same_location(const struct efi_disk_location *a, const struct efi_disk_location *b)
+{
+	return a->number == b->number && a->signature_type == b->signature_type &&
+	       !memcmp(a->signature, b->signature, sizeof a->signature);
+}
+
+static void apply_boot_rank(const struct sys_env *env, struct partition *p, const struct efi_disk_location *entries,
+			    int count)
+{
+	struct part_table t;
+	struct efi_disk_location loc;
+	if (!p->is_esp || read_part_table(env, p->disk, &t) || find_efi_location(&t, p->number, &loc))
+		return;
+	for (int i = 0; i < count && !p->boot_rank; i++)
+		p->boot_rank = is_same_location(&entries[i], &loc) ? i + 1 : 0;
+}
+
+/* UEFI only: BootCurrent, then BootOrder. Started from the live drive, BootCurrent points at its own ESP, which is never a
+ * choice; the next entries are the systems the computer starts. */
+static void apply_boot_ranks(const struct sys_env *env, const struct sys_ops *ops, struct partition *parts, int count)
+{
+	uint16_t order[BOOT_SEQUENCE_MAX];
+	struct efi_disk_location entries[BOOT_SEQUENCE_MAX];
+	uint8_t option[4096];
+	char name[16];
+	size_t len = 0;
+	if (!is_dir(env->efivars) || ops->mount_efivars(env))
+		return;
+	int n = read_boot_sequence(env->efivars, order, BOOT_SEQUENCE_MAX);
+	for (int i = 0; i < n; i++) {
+		snprintf(name, sizeof name, "Boot%04X", order[i]);
+		entries[i] = (struct efi_disk_location){ 0 };
+		if (read_efi_var(env->efivars, name, option, sizeof option, &len) || find_option_disk(option, len, &entries[i]))
+			entries[i].signature_type = 0;
+	}
+	for (int i = 0; i < count; i++)
+		apply_boot_rank(env, &parts[i], entries, n);
+}
+
 int find_partitions(const struct sys_env *env, const struct sys_ops *ops, struct partition *out, int max)
 {
 	int count = visit_block_devices(env, ops, visit_partition, out, 0, max);
-	return visit_block_devices(env, ops, visit_whole_disk, out, count, max);
+	count = visit_block_devices(env, ops, visit_whole_disk, out, count, max);
+	apply_boot_ranks(env, ops, out, count);
+	return count;
 }
 
 /* The live drive leaves with its medium: every partition on a disk that holds a live system is marked. Only for when
@@ -296,19 +342,32 @@ const struct partition *find_partition(const struct partition *parts, int count,
 	return NULL;
 }
 
+/* The firmware reads only FAT; one that did not mount to be measured will not take GRUB either (#630). The live drive's ESP
+ * leaves with the drive, and the EFI image of an ISO written to a drive is sized to its own files (#574). */
+static int is_usable_esp(const struct partition *p)
+{
+	return p->is_esp && !p->is_source && !p->disk_iso_id[0] && !strcmp(p->fs, "vfat") && !p->cannot_mount;
+}
+
+#define RANK_INTERNAL (1 << 20)
+#define RANK_REMOVABLE (2 << 20)
+
+/* Lower wins. An ESP on another disk is normal on UEFI: a second disk added next to the system's. */
+static int rank_esp(const struct partition *p, const struct partition *target)
+{
+	static const int UNLISTED[] = { RANK_INTERNAL, RANK_REMOVABLE };
+	if (!strcmp(p->disk, target->disk))
+		return 0;
+	return p->boot_rank ? p->boot_rank : UNLISTED[p->is_removable != 0];
+}
+
 const struct partition *find_esp(const struct partition *parts, int count, const struct partition *target)
 {
-	const struct partition *first = NULL;
-	for (int i = 0; i < count; i++) {
-		/* The live drive's ESP leaves with the drive: GRUB and the update key never go there. Nor into the EFI image
-		 * of any ISO written to a drive: it is sized to its own files and has no room (#574). */
-		if (!parts[i].is_esp || parts[i].is_source || parts[i].disk_iso_id[0])
-			continue;
-		if (!strcmp(parts[i].disk, target->disk))
-			return &parts[i];
-		first = first ? first : &parts[i];
-	}
-	return first;
+	const struct partition *best = NULL;
+	for (int i = 0; i < count; i++)
+		if (is_usable_esp(&parts[i]) && (!best || rank_esp(&parts[i], target) < rank_esp(best, target)))
+			best = &parts[i];
+	return best;
 }
 
 /* nvme0n1p2 and sdb1 belong to nvme0n1 and sdb, even when the disk name was read some other way. */

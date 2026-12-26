@@ -168,8 +168,10 @@ static const char *check_esp_room(struct run *r)
 		return NULL;
 	build_device(dev, sizeof dev, r, esp->name);
 	make_dirs(r->esp, 0700);
-	if (r->job->ops->mount(r->job->env, dev, r->esp, find_mount_type(esp->fs), 1))
+	if (r->job->ops->mount(r->job->env, dev, r->esp, find_mount_type(esp->fs), 1)) {
+		log_line("boot partition %s does not mount to check its room: %s", esp->name, strerror(errno));
 		return NULL;
+	}
 	unsigned long long free = read_free_bytes(r->esp, &cluster);
 	unsigned long long need = find_efi_need(r->job->src->dir, r->esp, is_fallback_free(r->esp), cluster);
 	r->job->ops->umount(r->job->env, r->esp);
@@ -563,18 +565,21 @@ static int save_esp_loaders(struct run *r)
 /* Less than this left after a copy that failed: it ran out of room. */
 #define ESP_FULL_BYTES (1ull << 20)
 
-static const char *find_esp_error(struct run *r)
+static const char *find_esp_error(struct run *r, int error)
 {
 	unsigned long long cluster = 0;
 	unsigned long long free = r->esp_mounted ? read_free_bytes(r->esp, &cluster) : 0;
+	log_line("boot partition %s (%s, disk %s): %s failed: %s, %llu bytes free", r->job->esp->name, r->job->esp->fs,
+		 r->job->esp->disk, r->esp_mounted ? "copying the loaders" : "mounting it", strerror(error), free);
 	return cluster && free < ESP_FULL_BYTES ? "esp_full" : "esp_failed";
 }
 
 static const char *setup_efi_boot(struct run *r)
 {
 	const struct partition *esp = r->job->esp;
+	log_line("boot partition %s on disk %s, install on disk %s", esp->name, esp->disk, r->job->target->disk);
 	if (mount_at(r, esp->name, r->esp, esp->fs, &r->esp_mounted) || save_esp_loaders(r))
-		return find_esp_error(r);
+		return find_esp_error(r, errno);
 	if (save_boot_entry(r))
 		return "efi_failed";
 	add_menu_place(&r->scan, esp, 1);

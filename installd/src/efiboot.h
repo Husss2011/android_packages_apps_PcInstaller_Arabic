@@ -21,6 +21,10 @@ struct efi_disk_location {
 /* Bytes written to out, or 0 when cap is too small. path uses backslashes. */
 size_t build_load_option(uint8_t *out, size_t cap, const char *description, const struct efi_disk_location *loc,
 			 const char *path);
+/* The hard drive node of a load option's device path (the partition it starts from); -1 when it has none. */
+int find_option_disk(const uint8_t *option, size_t len, struct efi_disk_location *out);
+/* BootCurrent, then BootOrder: the entries the firmware starts, in its order; returns how many went to order. */
+int read_boot_sequence(const char *dir, uint16_t *order, int max);
 /* Moves (or inserts) number to the front of order; returns the new count. */
 int apply_boot_first(uint16_t *order, int count, int max, uint16_t number);
 int find_free_boot_number(const uint16_t *used, int count);

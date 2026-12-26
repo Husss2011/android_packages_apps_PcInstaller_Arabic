@@ -12,6 +12,7 @@
 struct live_source {
 	char name[32];   /* sdb1, or sr0 / sdb for an ISO without partitions, or the loop device of the ISO */
 	char disk[32];   /* the disk behind it, through any loop devices: the live drive */
+	char iso_id[64]; /* the ISO's id (fsprobe.h parse_iso_id), read on the way to the disk; empty when none */
 	char folder[128];
 	char dir[PATH_MAX]; /* <work>/src/<folder> once mounted */
 	struct source_sizes sizes;

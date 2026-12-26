@@ -366,6 +366,7 @@
     <string name="error_disk_not_empty">Этот диск не пустой. Выберите на нём раздел.</string>
     <string name="error_format_disk_failed">Не удалось отформатировать диск. Попробуйте снова.</string>
     <string name="error_esp_no_space">На этом диске не хватает места для загрузочного раздела. Освободите место или загрузитесь с USB-накопителя в режиме Legacy (BIOS) и повторите установку.</string>
+    <string name="error_esp_full">На загрузочном разделе не хватает места для LineageOS. Освободите на нём место или загрузитесь с USB-накопителя в режиме Legacy (BIOS) и повторите установку.</string>
     <string name="space_title">Свободное место</string>
     <string name="space_use">Создать здесь раздел для LineageOS.</string>
     <string name="space_too_small">Слишком мало места для LineageOS. Нужно %1$s.</string>

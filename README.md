@@ -427,6 +427,21 @@ node `/dev/sdX`, whose `lo_device` is the tmpfs of `/dev` (major 0, no block dev
 chain at `loop0` on a stick written with dd or Linux Mint's USB image writer, and the install took the stick's EFI
 partition again (20261224-2034, Lenovo E41-25). Ventoy was not affected (its ISO is a file on the stick's partition).
 
+**The live drive by its ISO, not its name (#574).** A stick that is reset or plugged in again comes back under another
+name, while the loop devices of the live system still point at the old one. On the way along the loop chain pc-installd
+reads the ISO 9660 primary volume descriptor (at 32 KiB) and keeps its volume name and creation time as the ISO's id.
+Every listing then also marks as the source each disk that holds that same ISO, or any ISO with our volume name
+(`LINEAGE_PC`, `build_iso.py`), whatever its name is now; the name from the loop chain still marks it too. And no ESP on
+a disk written with an ISO image (any ISO, ours or another system's) is ever taken for the install's ESP: its EFI image
+is sized to its own files and has no room for ours (`find_esp`).
+
+**A full boot partition (#574).** Before anything is copied, a UEFI install mounts the ESP read-only and compares its
+free space with what the loaders still need there (`find_efi_need`: shim, MokManager, GRUB and the key in
+`EFI/LineageOS`, the same in `EFI/BOOT` when that is free or ours, each in whole clusters, less what our own earlier copy
+takes, plus 1 MiB for the menus). A 100 MB Windows ESP can be that full: the install stops with `esp_full` instead of
+failing with `esp_failed` after copying the whole system. A copy to the ESP that fails later with less than 1 MiB left
+is `esp_full` too. An ESP that does not mount at that point is left to the boot step, as before.
+
 ## Secure Boot
 
 The computer starts shim (signed by Microsoft, trusted by every Secure Boot firmware), shim starts our GRUB and
@@ -602,7 +617,7 @@ the signature is `openssl dgst -sha256 -sign developer.key -out manifest.sig man
 `no_boot_room`, `fs_unsupported`, `bitlocker`, `encrypted`, `lvm`, `raid`, `fs_images_only`, `file_too_large`,
 `no_space`, `data_too_small`, `data_exists`, `no_data_to_keep`, `mount_failed` (ntfs, exfat and bitlocker: the Windows
 hint), `mount_failed_generic` (any other file system), `copy_failed`, `data_failed`,
-`esp_failed`, `efi_failed`, `boot_failed`, `menu_failed`, `no_loaders`, `io_error`, `not_installed`, `running_system`,
+`esp_failed`, `esp_full` (the ESP has no room for the loaders), `efi_failed`, `boot_failed`, `menu_failed`, `no_loaders`, `io_error`, `not_installed`, `running_system`,
 `no_update_source`, `no_menu`, and for the package commands `bad_package`, `bad_signature`, `no_certificate`, `bad_key` (developer mode),
 `wrong_flavor`, `wrong_base`, `no_room`, `io`, and for add-ons `addon_included` and `addon_not_found` (`INSTALL addon=` without a
 descriptor and no such zip on the USB drive). The app adds `google_apps_offline` and `google_apps_missing` (the

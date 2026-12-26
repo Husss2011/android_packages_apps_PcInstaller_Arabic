@@ -14,6 +14,7 @@ struct partition {
 	int is_source;           /* holds the live system we are running from */
 	int has_live_marker;     /* holds lineage/install-live.id: a live system, maybe not the one we booted */
 	int cannot_mount;        /* a read-only mount failed (e.g. Windows hibernated or Fast Startup) */
+	char disk_iso_id[64];    /* the disk holds an ISO image written to it (fsprobe.h parse_iso_id); empty otherwise */
 };
 
 /* Bytes of what gets copied from the live source. */

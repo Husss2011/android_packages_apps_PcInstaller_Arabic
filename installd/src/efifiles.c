@@ -104,6 +104,36 @@ int save_fallback_files(const char *src_dir, const char *esp)
 	       save_fallback_menu(esp) ? -1 : 0;
 }
 
+/* grub.cfg, the entries, grubenv, boot-menu.conf, EFI/BOOT/grub.cfg and their directories. */
+#define MENU_ROOM (1ull << 20)
+
+static unsigned long long find_file_bytes(const char *path, unsigned long long cluster)
+{
+	struct stat st;
+	return stat(path, &st) ? 0 : ((unsigned long long)st.st_size + cluster - 1) / cluster * cluster;
+}
+
+static unsigned long long find_copy_need(const char *src_dir, const char *esp, const char *sub, const struct copy *files,
+					 size_t count, unsigned long long cluster)
+{
+	unsigned long long need = 0;
+	for (size_t i = 0; i < count; i++) {
+		char from[PATH_MAX];
+		snprintf(from, sizeof from, "%s/%s", src_dir, files[i].from);
+		unsigned long long add = find_file_bytes(from, cluster), have = find_file_bytes(build_path(esp, sub, files[i].to), cluster);
+		need += add > have ? add - have : 0;
+	}
+	return need;
+}
+
+unsigned long long find_efi_need(const char *src_dir, const char *esp, int with_fallback, unsigned long long cluster)
+{
+	cluster = cluster ? cluster : 512;
+	unsigned long long fallback = with_fallback ? find_copy_need(src_dir, esp, EFI_FALLBACK_DIR, FALLBACK_FILES,
+								      COUNT(FALLBACK_FILES), cluster) : 0;
+	return find_copy_need(src_dir, esp, EFI_MENU_DIR, MENU_FILES, COUNT(MENU_FILES), cluster) + fallback + MENU_ROOM;
+}
+
 void remove_fallback_files(const char *esp)
 {
 	char dir[PATH_MAX];

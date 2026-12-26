@@ -368,6 +368,7 @@
     <string name="error_disk_not_empty">This disk is not empty. Choose a partition on it instead.</string>
     <string name="error_format_disk_failed">The disk could not be formatted. Try again.</string>
     <string name="error_esp_no_space">There is no room for a boot partition on this disk. Free some space, or restart from the USB drive in Legacy (BIOS) mode and install again.</string>
+    <string name="error_esp_full">The boot partition has no room for LineageOS. Free some space on it, or restart from the USB drive in Legacy (BIOS) mode and install again.</string>
     <string name="space_title">Free space</string>
     <string name="space_use">Create a partition for LineageOS here.</string>
     <string name="space_too_small">Too small for LineageOS. It needs %1$s.</string>

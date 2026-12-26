@@ -304,6 +304,8 @@ enum class InstallError(val code: String) {
     DATA_FAILED("data_failed"),
     ESP_FAILED("esp_failed"),
     ESP_NO_SPACE("esp_no_space"),
+    /** The boot partition has no room for the loaders (a full 100 MB Windows ESP, #574). */
+    ESP_FULL("esp_full"),
     /** A partition in free space could not be made, or the free space changed. */
     PARTITION_FAILED("partition_failed"),
     /** Shrinking a partition (#574): it failed or the partition changed; it has too little free space to give. */

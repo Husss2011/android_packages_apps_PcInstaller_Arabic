@@ -367,6 +367,7 @@
     <string name="error_disk_not_empty">此磁盘不为空，请改选上面的某个分区。</string>
     <string name="error_format_disk_failed">无法格式化该磁盘，请重试。</string>
     <string name="error_esp_no_space">此磁盘没有足够空间创建引导分区。请释放部分空间，或从 U 盘以传统 BIOS (Legacy) 模式重启后重新安装。</string>
+    <string name="error_esp_full">引导分区空间不足，无法放入 LineageOS。请在其中释放部分空间，或从 U 盘以传统 BIOS (Legacy) 模式重启后重新安装。</string>
     <string name="space_title">未分配空间</string>
     <string name="space_use">在此处为 LineageOS 创建分区。</string>
     <string name="space_too_small">空间过小，无法安装 LineageOS，至少需要 %1$s。</string>

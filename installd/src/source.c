@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "disks.h"
 #include "fsprobe.h"
 #include "plan.h"
 #include "treecopy.h"
@@ -86,16 +87,21 @@ static int find_system_loop(const struct sys_env *env, const char *folder, unsig
  * as the live drive, and its EFI partition was taken for the install's ESP (#435). */
 #define LOOP_CHAIN_MAX 4
 
-static void find_disk_behind_loops(const struct sys_env *env, const struct sys_ops *ops, const char *name, char *disk,
-				   size_t cap)
+/* The ISO is read on the way: when the stick is reset and comes back under another name (#574), the loop devices still
+ * point at the old one, and the ISO is what finds it again (apply_iso_marks). */
+static void find_disk_behind_loops(const struct sys_env *env, const struct sys_ops *ops, struct live_source *out)
 {
 	char dev[32];
 	unsigned major = 0, minor = 0;
-	snprintf(dev, sizeof dev, "%s", name);
-	for (int i = 0; i < LOOP_CHAIN_MAX && !strncmp(dev, "loop", 4); i++)
+	snprintf(dev, sizeof dev, "%s", out->name);
+	read_iso_id(env, dev, out->iso_id, sizeof out->iso_id);
+	for (int i = 0; i < LOOP_CHAIN_MAX && !strncmp(dev, "loop", 4); i++) {
 		if (ops->find_loop_backing(env, dev, &major, &minor) || read_device_name(env, major, minor, dev, sizeof dev))
 			break;
-	read_parent_name(env, dev, disk, cap);
+		if (!out->iso_id[0])
+			read_iso_id(env, dev, out->iso_id, sizeof out->iso_id);
+	}
+	read_parent_name(env, dev, out->disk, sizeof out->disk);
 }
 
 int find_live_source(const struct sys_env *env, const struct sys_ops *ops, struct live_source *out)
@@ -118,7 +124,7 @@ int find_live_source(const struct sys_env *env, const struct sys_ops *ops, struc
 	if (ops->find_loop_backing(env, loop, &bmajor, &bminor) ||
 	    read_device_name(env, bmajor, bminor, out->name, sizeof out->name))
 		return -1;
-	find_disk_behind_loops(env, ops, out->name, out->disk, sizeof out->disk);
+	find_disk_behind_loops(env, ops, out);
 	return 0;
 }
 

@@ -354,6 +354,7 @@
     <string name="error_disk_not_empty">Ten dysk nie jest pusty. Zamiast tego wybierz jedną z jego partycji.</string>
     <string name="error_format_disk_failed">Nie udało się sformatować dysku. Spróbuj ponownie.</string>
     <string name="error_esp_no_space">Na tym dysku nie ma miejsca na partycję rozruchową. Zwolnij trochę miejsca lub uruchom ponownie instalator z pamięci USB w trybie Legacy (BIOS).</string>
+    <string name="error_esp_full">Na partycji rozruchowej brakuje miejsca na LineageOS. Zwolnij na niej trochę miejsca lub uruchom ponownie instalator z pamięci USB w trybie Legacy (BIOS).</string>
     <string name="space_title">Wolne miejsce</string>
     <string name="space_use">Utwórz tutaj partycję dla LineageOS.</string>
     <string name="space_too_small">Za mało miejsca dla LineageOS. Potrzeba %1$s.</string>

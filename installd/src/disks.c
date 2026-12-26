@@ -55,6 +55,13 @@ static int read_head(const struct sys_env *env, const char *name, unsigned char 
 	return (int)n;
 }
 
+int read_iso_id(const struct sys_env *env, const char *name, char *out, size_t cap)
+{
+	static unsigned char head[ISO_ID_END];
+	int n = read_head(env, name, head, sizeof head);
+	return parse_iso_id(head, n > 0 ? (size_t)n : 0, out, cap);
+}
+
 static void probe_partition(const struct sys_env *env, struct partition *p)
 {
 	static unsigned char buf[PROBE_BYTES];
@@ -181,6 +188,7 @@ static void read_partition(const struct sys_env *env, const struct sys_ops *ops,
 	p->number = read_u64(path, &v) ? 0 : (int)v;
 	probe_partition(env, p);
 	read_esp_flag(env, p);
+	read_iso_id(env, p->disk, p->disk_iso_id, sizeof p->disk_iso_id);
 	measure_free(env, ops, p);
 }
 
@@ -197,6 +205,7 @@ static int read_whole_disk(const struct sys_env *env, const struct sys_ops *ops,
 	unsigned long long v = 0;
 	build_sys_path(path, sizeof path, env, name, "size");
 	p->size = read_u64(path, &v) ? 0 : v * 512;
+	read_iso_id(env, p->disk, p->disk_iso_id, sizeof p->disk_iso_id);
 	measure_free(env, ops, p);
 	return 0;
 }
@@ -261,6 +270,24 @@ void apply_live_markers(struct partition *parts, int count)
 			apply_source_mark(parts, count, parts[i].disk);
 }
 
+/* The volume name build_iso.py gives the live ISO. */
+#define LIVE_VOLUME "LINEAGE_PC/"
+
+/* The same ISO as the one we booted from, or any of our live ISOs written to a drive. */
+static int is_live_iso(const char *disk_iso_id, const char *source_iso_id)
+{
+	return disk_iso_id[0] && (!strcmp(disk_iso_id, source_iso_id) || !strncmp(disk_iso_id, LIVE_VOLUME, strlen(LIVE_VOLUME)));
+}
+
+/* A drive that went away and came back (a USB reset, #574) has another name, while the loop devices of the live system
+ * still point at the old one; the ISO written to it is still the same. */
+void apply_iso_marks(struct partition *parts, int count, const char *source_iso_id)
+{
+	for (int i = 0; i < count; i++)
+		if (is_live_iso(parts[i].disk_iso_id, source_iso_id))
+			apply_source_mark(parts, count, parts[i].disk);
+}
+
 const struct partition *find_partition(const struct partition *parts, int count, const char *name)
 {
 	for (int i = 0; i < count; i++)
@@ -273,8 +300,9 @@ const struct partition *find_esp(const struct partition *parts, int count, const
 {
 	const struct partition *first = NULL;
 	for (int i = 0; i < count; i++) {
-		/* The live drive's ESP leaves with the drive: GRUB and the update key never go there. */
-		if (!parts[i].is_esp || parts[i].is_source)
+		/* The live drive's ESP leaves with the drive: GRUB and the update key never go there. Nor into the EFI image
+		 * of any ISO written to a drive: it is sized to its own files and has no room (#574). */
+		if (!parts[i].is_esp || parts[i].is_source || parts[i].disk_iso_id[0])
 			continue;
 		if (!strcmp(parts[i].disk, target->disk))
 			return &parts[i];

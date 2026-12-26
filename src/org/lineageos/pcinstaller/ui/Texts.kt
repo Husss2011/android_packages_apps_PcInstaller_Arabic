@@ -39,6 +39,7 @@ object Texts {
         InstallError.DATA_FAILED to R.string.error_data_failed,
         InstallError.ESP_FAILED to R.string.error_esp_failed,
         InstallError.ESP_NO_SPACE to R.string.error_esp_no_space,
+        InstallError.ESP_FULL to R.string.error_esp_full,
         InstallError.PARTITION_FAILED to R.string.error_partition_failed,
         InstallError.DISK_BUSY to R.string.error_disk_busy,
         InstallError.DISK_NOT_EMPTY to R.string.error_disk_not_empty,

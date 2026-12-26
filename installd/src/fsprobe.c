@@ -112,3 +112,22 @@ int probe_fs(const unsigned char *buf, size_t len, struct fs_info *out)
 	}
 	return -1;
 }
+
+#define ISO_PVD 32768
+#define ISO_VOLUME_ID 40
+#define ISO_VOLUME_ID_LEN 32
+#define ISO_CREATED 813
+#define ISO_CREATED_LEN 16
+
+int parse_iso_id(const unsigned char *buf, size_t len, char *out, size_t cap)
+{
+	char name[ISO_VOLUME_ID_LEN + 1], created[ISO_CREATED_LEN + 1];
+	const unsigned char *pvd = buf + ISO_PVD;
+	out[0] = 0;
+	if (len < ISO_ID_END || pvd[0] != 1 || memcmp(pvd + 1, "CD001", 5))
+		return -1;
+	read_ascii(pvd + ISO_VOLUME_ID, ISO_VOLUME_ID_LEN, name, sizeof name);
+	read_ascii(pvd + ISO_CREATED, ISO_CREATED_LEN, created, sizeof created);
+	snprintf(out, cap, "%s/%s", name, created);
+	return 0;
+}

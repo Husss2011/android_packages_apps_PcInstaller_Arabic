@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <unistd.h>
 
 #include "addon.h"
@@ -147,9 +148,40 @@ static int mount_at(struct run *r, const char *name, const char *dir, const char
 	return *mounted ? 0 : -1;
 }
 
+static unsigned long long read_free_bytes(const char *dir, unsigned long long *cluster)
+{
+	struct statvfs st;
+	if (statvfs(dir, &st))
+		return 0;
+	*cluster = st.f_frsize;
+	return (unsigned long long)st.f_bavail * st.f_frsize;
+}
+
+/* A boot partition without room for our loaders (a full 100 MB Windows ESP, #574) stops the install here, before
+ * anything is copied. One that does not mount now is left to the boot step, as before. */
+static const char *check_esp_room(struct run *r)
+{
+	const struct partition *esp = r->job->esp;
+	char dev[PATH_MAX];
+	unsigned long long cluster = 0;
+	if (!r->job->is_uefi || !esp)
+		return NULL;
+	build_device(dev, sizeof dev, r, esp->name);
+	make_dirs(r->esp, 0700);
+	if (r->job->ops->mount(r->job->env, dev, r->esp, find_mount_type(esp->fs), 1))
+		return NULL;
+	unsigned long long free = read_free_bytes(r->esp, &cluster);
+	unsigned long long need = find_efi_need(r->job->src->dir, r->esp, is_fallback_free(r->esp), cluster);
+	r->job->ops->umount(r->job->env, r->esp);
+	return cluster && free < need ? "esp_full" : NULL;
+}
+
 /* What the system being replaced had on top: patches for its build and an update staged for it. */
 static const char *step_prepare(struct run *r)
 {
+	const char *esp_error = check_esp_room(r);
+	if (esp_error)
+		return esp_error;
 	if (mount_at(r, r->job->target->name, r->target, r->job->target->fs, &r->target_mounted))
 		return find_mount_error(r->job->target->fs);
 	if (make_dirs(r->folder, 0755))
@@ -528,11 +560,21 @@ static int save_esp_loaders(struct run *r)
 	return is_free ? save_fallback_files(r->job->src->dir, r->esp) : 0;
 }
 
+/* Less than this left after a copy that failed: it ran out of room. */
+#define ESP_FULL_BYTES (1ull << 20)
+
+static const char *find_esp_error(struct run *r)
+{
+	unsigned long long cluster = 0;
+	unsigned long long free = r->esp_mounted ? read_free_bytes(r->esp, &cluster) : 0;
+	return cluster && free < ESP_FULL_BYTES ? "esp_full" : "esp_failed";
+}
+
 static const char *setup_efi_boot(struct run *r)
 {
 	const struct partition *esp = r->job->esp;
 	if (mount_at(r, esp->name, r->esp, esp->fs, &r->esp_mounted) || save_esp_loaders(r))
-		return "esp_failed";
+		return find_esp_error(r);
 	if (save_boot_entry(r))
 		return "efi_failed";
 	add_menu_place(&r->scan, esp, 1);

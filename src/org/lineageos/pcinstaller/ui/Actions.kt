@@ -25,6 +25,11 @@ class Actions(
     val askUseSpace: (DiskInfo, FreeGap) -> Unit,
     val cancelUseSpace: () -> Unit,
     val confirmUseSpace: () -> Unit,
+    /** "Resize..." on a partition (#574): its limits are read, then the dialog with the slider; the size, cancel, confirm. */
+    val askShrink: (DiskInfo, Partition) -> Unit,
+    val chooseShrinkSize: (Long) -> Unit,
+    val cancelShrink: () -> Unit,
+    val confirmShrink: () -> Unit,
     val setKeepSettings: (Boolean) -> Unit,
     /** "Include Google apps" on a live install; the dialog after a failed download: go on without them, or close it. */
     val chooseGoogleApps: (Boolean) -> Unit,

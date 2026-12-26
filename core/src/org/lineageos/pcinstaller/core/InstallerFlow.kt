@@ -14,6 +14,8 @@ enum class Task { INSTALL, UPDATE, REMOVE, APPLY_UPDATE, APPLY_PATCH, REMOVE_PAT
     FORMAT_DISK, CREATE_ESP,
     /** A partition for LineageOS in the free space the person clicked (and a boot partition first when needed). */
     CREATE_PARTITION,
+    /** Shrinking a partition to free space for LineageOS (#574). */
+    SHRINK,
     /** The Google apps add-on for a live install, downloaded before the install starts (it ends in InstallStarted). */
     DOWNLOAD_GOOGLE_APPS,
 }
@@ -86,6 +88,8 @@ data class FlowState(
     val isConfirmingEsp: Boolean = false,
     /** Free space the person clicked: the confirmation to make a partition there is showing. */
     val spaceToUse: SpaceOffer? = null,
+    /** The partition the person asked to shrink, with its limits and the chosen size: the resize dialog is showing. */
+    val shrink: ShrinkOffer? = null,
     /**
      * "Include Google apps": a live install only. On by default only when the USB drive has the add-on (the person put it
      * there); otherwise off: it is a download of several hundred MB, and the first start setup offers it too.
@@ -216,6 +220,14 @@ sealed interface FlowEvent {
     /** Back on the partitions with the new partition listed (the view model then chooses it). */
     data class SpaceCreated(val partitions: List<Partition>, val disks: List<DiskInfo>) : FlowEvent
     data class SpaceFailed(val error: InstallError) : FlowEvent
+    /** "Resize..." on a partition: its limits were read, the dialog opens at the default size. */
+    data class ShrinkReady(val disk: DiskInfo, val partition: Partition, val limits: ShrinkLimits) : FlowEvent
+    data class ShrinkSizeChosen(val bytes: Long) : FlowEvent
+    data object ShrinkCancelled : FlowEvent
+    data object ShrinkStarted : FlowEvent
+    /** Back on the partitions, with the freed space listed under the disk. */
+    data class ShrinkDone(val partitions: List<Partition>, val disks: List<DiskInfo>) : FlowEvent
+    data class ShrinkFailed(val error: InstallError) : FlowEvent
     data class GoogleAppsChosen(val include: Boolean) : FlowEvent
     data class GoogleAppsFound(val addon: CatalogAddon) : FlowEvent
     data object GoogleAppsDownloadStarted : FlowEvent
@@ -327,6 +339,12 @@ object InstallerFlow {
         FlowEvent.SpaceStarted -> s.spaceToUse?.let { startTask(s, Task.CREATE_PARTITION) } ?: s
         is FlowEvent.SpaceCreated -> s.copy(screen = Screen.PARTITIONS, partitions = e.partitions, disks = e.disks, spaceToUse = null, error = null)
         is FlowEvent.SpaceFailed -> s.copy(screen = Screen.PARTITIONS, spaceToUse = null, error = e.error)
+        is FlowEvent.ShrinkReady -> s.copy(shrink = ShrinkOffer(e.disk, e.partition, e.limits, DiskCatalog.findDefaultTarget(e.limits)), error = null)
+        is FlowEvent.ShrinkSizeChosen -> s.copy(shrink = s.shrink?.let { chooseShrinkTarget(it, e.bytes) })
+        FlowEvent.ShrinkCancelled -> s.copy(shrink = null)
+        FlowEvent.ShrinkStarted -> s.shrink?.let { startTask(s, Task.SHRINK) } ?: s
+        is FlowEvent.ShrinkDone -> s.copy(screen = Screen.PARTITIONS, partitions = e.partitions, disks = e.disks, shrink = null, error = null)
+        is FlowEvent.ShrinkFailed -> s.copy(screen = Screen.PARTITIONS, shrink = null, error = e.error)
         is FlowEvent.GoogleAppsChosen -> s.copy(googleApps = e.include, error = null)
         is FlowEvent.GoogleAppsFound -> s.copy(googleAppsAddon = e.addon)
         FlowEvent.GoogleAppsDownloadStarted -> startTask(s.copy(googleAppsError = null, download = null), Task.DOWNLOAD_GOOGLE_APPS)
@@ -359,6 +377,10 @@ object InstallerFlow {
         )
         return refusals.firstOrNull { it.first }?.second
     }
+
+    /** The new size, cut to a whole MiB and kept between the file system's minimum and what still frees enough. */
+    fun chooseShrinkTarget(offer: ShrinkOffer, bytes: Long): ShrinkOffer =
+        offer.copy(target = DiskCatalog.floorMib(bytes).coerceAtMost(offer.maxTarget).coerceAtLeast(offer.limits.min))
 
     /** NO_ESP on a GPT or MBR disk is not a dead end: a boot partition can be added there (#361). */
     private fun findEspOffer(s: FlowState, error: InstallError): Partition? {

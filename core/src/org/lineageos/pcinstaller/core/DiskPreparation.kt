@@ -1,7 +1,7 @@
 package org.lineageos.pcinstaller.core
 
 /**
- * Formatting an empty disk and adding a boot partition, both through pc-disksd. The installer checks the disk
+ * Formatting an empty disk, adding a boot partition and shrinking a partition (#574), all through pc-disksd. The installer checks the disk
  * itself right before it writes (pc-disksd's own protected-disk check is the second line); pc-installd checks the
  * target again on INSTALL.
  */
@@ -123,6 +123,52 @@ class DiskPreparation(private val disks: DisksClient, private val installer: Ins
             onProgress(WRITE_SYSTEM_FROM + (it.share * WRITE_SYSTEM_SPAN).toInt())
         }.mapFailure(fallback)
 
+    /**
+     * How far [partition] can shrink (#574). The disks are read again first: a partition that is no longer offered
+     * (the live drive, a boot partition, the running system, a file system without its tool) or is mounted is refused
+     * before pc-disksd measures it; one that cannot give [DiskCatalog.MIN_FREE_SPACE] is SHRINK_NO_ROOM.
+     */
+    fun readShrinkLimits(partition: Partition, source: SourceInfo?): DaemonResult<ShrinkLimits> =
+        findShrinkRow(partition.name, source)
+            .andThen { row -> disks.shrinkLimits(row.name, row.size).mapFailure(SHRINK_FAILED) }
+            .andThen(::requireRoom)
+
+    /**
+     * Shrinks the partition to [ShrinkOffer.target]: pc-disksd resizes the file system, then the partition entry. The
+     * partition is checked again first and must still have the size the dialog showed; the target must be a whole MiB
+     * within the limits (pc-disksd checks the same). onProgress gets 0..100.
+     */
+    fun shrinkPartition(offer: ShrinkOffer, source: SourceInfo?, onProgress: (Int) -> Unit): DaemonResult<Unit> {
+        onProgress(0)
+        return findShrinkRow(offer.partition.name, source)
+            .andThen { row -> requireTarget(row, offer) }
+            .andThen { row -> disks.shrink(row.name, offer.target) { onProgress(SHRINK_PROGRESS[it] ?: 0) }.mapFailure(SHRINK_FAILED) }
+            .map { onProgress(100) }
+    }
+
+    private fun findShrinkRow(name: String, source: SourceInfo?): DaemonResult<DiskPartRow> =
+        disks.list().mapFailure(SHRINK_FAILED).andThen { snapshot ->
+            installer.partitions().mapFailure(SHRINK_FAILED).andThen { installed ->
+                requireShrinkable(snapshot, DiskCatalog.build(snapshot, installed, DiskCatalog.findMinDiskSize(source)), name)
+            }
+        }
+
+    private fun requireShrinkable(snapshot: DisksSnapshot, cards: List<DiskInfo>, name: String): DaemonResult<DiskPartRow> {
+        val row = snapshot.parts.firstOrNull { it.name == name }?.takeIf { cards.any { card -> name in card.shrinkable } }
+            ?: return DaemonResult.Failed(SHRINK_FAILED)
+        return if (DiskCatalog.isBlockedByMount(row)) DaemonResult.Failed(InstallError.SHRINK_MOUNTED) else DaemonResult.Ok(row)
+    }
+
+    private fun requireRoom(limits: ShrinkLimits): DaemonResult<ShrinkLimits> =
+        limits.takeIf { it.min > 0 && it.min <= DiskCatalog.floorMib(it.size - DiskCatalog.MIN_FREE_SPACE) }
+            ?.let { DaemonResult.Ok(it) } ?: DaemonResult.Failed(InstallError.SHRINK_NO_ROOM)
+
+    private fun requireTarget(row: DiskPartRow, offer: ShrinkOffer): DaemonResult<DiskPartRow> {
+        val isValid = row.size == offer.limits.size && offer.target % DiskCatalog.MIB == 0L &&
+            offer.target in offer.limits.min..offer.maxTarget
+        return if (isValid) DaemonResult.Ok(row) else DaemonResult.Failed(SHRINK_FAILED)
+    }
+
     private companion object {
         const val ESP_LABEL = "ESP"
         const val SYSTEM_LABEL = "lineage"
@@ -136,6 +182,9 @@ class DiskPreparation(private val disks: DisksClient, private val installer: Ins
         val FORMAT_FAILED = InstallError.FORMAT_DISK_FAILED
         val ESP_FAILED = InstallError.ESP_FAILED
         val PARTITION_FAILED = InstallError.PARTITION_FAILED
+        val SHRINK_FAILED = InstallError.SHRINK_FAILED
+        /** Shrinking: the file system step is nearly all of the time; the partition entry is quick. */
+        val SHRINK_PROGRESS = mapOf(DiskStep.FILESYSTEM to 5, DiskStep.TABLE to 95)
 
         /** In this order: the live drive and anything busy first, then a disk that has something on it. */
         val FORMAT_REFUSALS: List<Pair<(DiskInfo) -> Boolean, InstallError>> = listOf(
@@ -163,4 +212,4 @@ private fun <T> DaemonResult<T>.mapFailure(fallback: InstallError): DaemonResult
     else -> this
 }
 
-private val KEPT_ERRORS = setOf(InstallError.DISK_BUSY, InstallError.DAEMON_UNREACHABLE)
+private val KEPT_ERRORS = setOf(InstallError.DISK_BUSY, InstallError.DAEMON_UNREACHABLE, InstallError.NTFS_HIBERNATED, InstallError.NTFS_DIRTY)

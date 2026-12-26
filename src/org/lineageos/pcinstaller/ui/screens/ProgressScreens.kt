@@ -33,6 +33,7 @@ private val TASK_TITLES = mapOf(
     Task.FORMAT_DISK to R.string.formatting_title,
     Task.CREATE_ESP to R.string.esp_progress_title,
     Task.CREATE_PARTITION to R.string.space_progress_title,
+    Task.SHRINK to R.string.shrink_progress_title,
 )
 
 /** Only the installs and updates from a USB drive need the drive to stay in. Downloads: DownloadingScreen. */
@@ -48,6 +49,7 @@ private val TASK_BODIES = mapOf(
     Task.FORMAT_DISK to R.string.disk_task_body,
     Task.CREATE_ESP to R.string.disk_task_body,
     Task.CREATE_PARTITION to R.string.disk_task_body,
+    Task.SHRINK to R.string.shrink_progress_body,
 )
 
 /** The tasks with a list of steps to tick off; the Google apps step only when they go in. */

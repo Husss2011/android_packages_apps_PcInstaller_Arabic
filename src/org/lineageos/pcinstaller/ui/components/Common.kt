@@ -2,6 +2,7 @@ package org.lineageos.pcinstaller.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -86,6 +87,8 @@ fun DangerDialog(
     confirmText: String,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
+    /** Controls under the body (the resize dialog's slider and size). */
+    extra: @Composable ColumnScope.() -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     AlertDialog(
@@ -94,7 +97,12 @@ fun DangerDialog(
         containerColor = colors.surfaceContainerHigh,
         icon = { Icon(icon, null, tint = colors.error) },
         title = { Text(title) },
-        text = { Text(body) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(body)
+                extra()
+            }
+        },
         confirmButton = {
             Button(
                 onClick = onConfirm,

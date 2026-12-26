@@ -86,6 +86,7 @@ fun PartitionsScreen(state: FlowState, busy: Boolean, actions: Actions) {
         if (withPartitions.isNotEmpty() || emptyDisks.isNotEmpty()) MissingDiskRow(busy, actions)
         state.diskToFormat?.let { FormatDiskDialog(it, actions) }
         state.spaceToUse?.let { UseSpaceDialog(it, actions) }
+        state.shrink?.let { ShrinkDialog(it, actions) }
     }
 }
 
@@ -117,7 +118,8 @@ private fun DiskCard(group: DiskGroup, state: FlowState, busy: Boolean, actions:
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SizeBar(segments, height = 16.dp)
             group.partitions.forEachIndexed { index, p ->
-                PartitionTile(p, blocks[index], colors[index], enabled = !busy) { actions.choosePartition(p) }
+                val onShrink = { actions.askShrink(disk, p) }.takeIf { p.name in disk.shrinkable }
+                PartitionTile(p, blocks[index], colors[index], enabled = !busy, onShrink) { actions.choosePartition(p) }
             }
             disk.freeSpaces.forEach { gap -> FreeSpaceTile(InstallerFlow.offerSpace(state, disk, gap), state, enabled = !busy, actions) }
             if (disk.freeSpaces.isEmpty() && unallocated / total > MIN_UNALLOCATED) {
@@ -133,7 +135,7 @@ private const val MIN_UNALLOCATED = 0.02f
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-private fun PartitionTile(p: Partition, blocked: InstallError?, color: Color, enabled: Boolean, onClick: () -> Unit) {
+private fun PartitionTile(p: Partition, blocked: InstallError?, color: Color, enabled: Boolean, onShrink: (() -> Unit)?, onClick: () -> Unit) {
     val context = LocalContext.current
     val isChoosable = blocked == null
     ActionTile(onClick = onClick, enabled = enabled && isChoosable) {
@@ -151,6 +153,7 @@ private fun PartitionTile(p: Partition, blocked: InstallError?, color: Color, en
             UsageBar((1f - p.free.toFloat() / p.size.coerceAtLeast(1).toFloat()))
             Hint(stringResource(R.string.partition_free, Texts.bytes(context, p.free), Texts.bytes(context, p.size)))
             PartitionHint(p, blocked)
+            onShrink?.let { ShrinkButton(enabled, it) }
         }
         if (isChoosable) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         BLOCKED_ICONS[blocked]?.let { Icon(it, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }

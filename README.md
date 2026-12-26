@@ -306,7 +306,8 @@ every partition of the live USB stick, are refused with a one-sentence reason.
 
 BIOS needs room for core.img (255 sectors): disks partitioned in the last 15 years leave 1 MiB before the first
 partition. Only a disk whose first partition starts at sector 63 (or a disk with 4 KiB sectors, which BIOS
-cannot boot from) is refused (`no_boot_room`).
+cannot boot from) is refused (`no_boot_room`). An MBR entry with no sectors is not a partition, whatever its type
+byte (as the kernel reads it), so a stray entry never closes the gap.
 
 **GRUB for BIOS next to UEFI** (#237). Some firmware (a Dell OptiPlex 390 with SATA in ATA mode) lists the UEFI
 entry but cannot read the disk in UEFI, while Legacy works. So a UEFI install also writes GRUB for BIOS on the

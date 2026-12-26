@@ -55,9 +55,11 @@ static int parse_mbr(const uint8_t *head, size_t len, struct part_table *out)
 	if (len < 512 || head[510] != 0x55 || head[511] != 0xaa)
 		return -1;
 	memcpy(out->mbr_id, head + 0x1b8, 4);
+	/* Like the kernel (block/partitions/msdos.c), an entry with no sectors is no partition, whatever its type byte:
+	 * counted, its start of 0 would close the gap after the MBR that GRUB's core.img goes into (no_boot_room). */
 	for (int i = 0; i < 4; i++) {
 		const uint8_t *e = head + 0x1be + 16 * i;
-		if (!e[4])
+		if (!e[4] || !read_le(e + 12, 4))
 			continue;
 		out->entries[out->count++] = (struct part_entry){ .number = i + 1, .start = read_le(e + 8, 4),
 								  .size = read_le(e + 12, 4), .is_esp = e[4] == MBR_ESP };

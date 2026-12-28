@@ -26,7 +26,8 @@
   the GRUB there can do (save_env, fonts, theme) is read from its binary, so `grub.cfg` never uses a command the GRUB
   lacks. New menu features check `read_grub_caps`, not a version.
 - Start check (`grubcfg.h`, README "The start check"): GRUB counts an updated install's starts in `grubenv`
-  (`lineage_<id>_tries`), `pc-installd --boot-done` ends the count after `sys.boot_completed`, two failed starts boot
+  (`lineage_<id>_tries`), `pc-installd --boot-done` ends the count after `sys.boot_completed` and rewrites the running
+  install's entry with this build's VARIANTS (`run_refresh_entry`; the update wrote it with the old build's), two failed starts boot
   `lineage-<id>-more>lineage-<id>-previous`. `grubenv` is edited only through `grubenv.c` (in place, never removed
   while counts are in it); only menus with `can_remember` count; `sleep` only with `GRUB_CAP_SLEEP`.
 - Kept loaders: the last `bootloader` member stays in `<install>/boot/` (`keep_boot_bundle`); `REINSTALL_LOADERS` reapplies it through `refresh_bootloader`, never another way.

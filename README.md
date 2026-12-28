@@ -161,8 +161,8 @@ the device tree only adds both to `PRODUCT_PACKAGES`.
     "Kernel options" (`options=` in `boot-menu.conf`, up to 255 characters, the same characters as an entry's
     parameters) is the supported place for the person's own kernel options (`i915.enable_psr=0
     i915.enable_dc=0`): every rebuild appends them to the kernel line of each install's own entry, of its
-    previous system and of its entry without KernelSU (and of the copies), before the entry's own `params=`; safe graphics,
-    NVIDIA and debug start as they are. Kernel arguments need nothing from GRUB, so they work with any GRUB on the ESP. Options typed
+    previous system and of its entry without KernelSU (and of the copies), before the entry's own `params=`; safe graphics
+    and debug start as they are. A PC that needs `nouveau.modeset=0` (there is no NVIDIA entry any more) puts it here. Kernel arguments need nothing from GRUB, so they work with any GRUB on the ESP. Options typed
     into `grub.cfg` by hand are not imported (an older grub.cfg made that bring pc.previous=1 into the normal
     entry): they are lost on the next rebuild, so type them in the startup menu page.
 
@@ -262,8 +262,7 @@ core.img                         in the GPT BIOS boot partition, else the free s
 (a UEFI install on a GPT disk writes the same, when safe: "GRUB for BIOS next to UEFI" below)
 
 Every menu directory (EFI/LineageOS, pc-grub)
-    entries/<id>.cfg             one per install: its entry plus a submenu with safe graphics (nomodeset), NVIDIA
-                                 (nouveau.modeset=0, for laptops with an NVIDIA card: not supported yet)
+    entries/<id>.cfg             one per install: its entry plus a submenu with safe graphics (nomodeset)
                                  , the previous system (pc.previous=1, with kernel.old/initrd.old.img when kept;
                                  --id lineage-<id>-previous, for the start check), without KernelSU (pc.ksu=0:
                                  pc-init loads KernelSU's module on every other start; --id lineage-<id>-noksu, so
@@ -284,7 +283,10 @@ GRUB can write `grubenv` count (ext4/vfat, and on UEFI a GRUB with `save_env`); 
 a menu the install's own entry (not its copies) turns 0 into 1 and anything else into 2 with `save_env` before it
 starts the kernel, and passes the count as `androidboot.pc.tries`. Once Android reaches `sys.boot_completed`, init runs
 `pc-installd --boot-done` (`pc-installd.rc`, only when `ro.boot.pc.tries` is 1 or 2), which removes the variable from
-every menu. When the count is 2 and the install's entry is the default, `grub.cfg` starts
+every menu and then writes the install's entry again with its own build's variants: the update was written by the
+pc-installd of the system before it, so a variant a build dropped (the NVIDIA one, which started with
+`nouveau.modeset=0` and left a desktop with only an NVIDIA GPU without a screen) leaves the menu at the first start
+that completes, not after one more update. A failed rewrite only logs (dmesg, `pc-installd:`). When the count is 2 and the install's entry is the default, `grub.cfg` starts
 `lineage-<id>-more>lineage-<id>-previous` instead and prints "The last start didn't finish. Starting the previous
 system." (5 seconds where the GRUB has `sleep`). The previous system's entry passes the count as
 `androidboot.pc.fallback`; with 2, PcInstaller (`StartCheck`) posts a notification on every start until the person
@@ -510,7 +512,7 @@ data lines, then `OK` or `ERR code=<error>`.
 | `REMOVE_BOOT_COPY key=` | none | removes a copy; `bad_request` for any other entry |
 | `SET_BOOT_ORDER key= to=` | none | moves the entry to position `to` (0 is first) of the menu; the whole order is kept |
 | `SET_NEXT_BOOT key=` | none | "Restart to this system": rebuilds every menu (so each `grub.cfg` reads `next_entry` and each menu has its `grubenv`), then sets `next_entry=<key>` in every menu's `grubenv`; GRUB starts that entry at the next start only. `bad_request` for a key the menu does not show (hidden, or an install without an entry), `no_env` when a menu sits where GRUB cannot write `grubenv` (`remember_ok=0`), `no_menu`, `menu_failed`; the app restarts the computer after `OK` |
-| `SET_BOOT_TRIES state=done/retry/keep` | none | the start check of the running install in every menu's `grubenv`: `done` ends the count (a start completed; `pc-installd --boot-done` sends it), `retry` gives the new system two more starts, `keep` leaves the previous system starting without the message; `not_installed` in the live session, `menu_failed` when a menu cannot be written |
+| `SET_BOOT_TRIES state=done/retry/keep` | none | the start check of the running install in every menu's `grubenv`: `done` ends the count (a start completed; `pc-installd --boot-done` sends it) and then writes the install's entry again with this build's variants (only logged when that fails), `retry` gives the new system two more starts, `keep` leaves the previous system starting without the message; `not_installed` in the live session, `menu_failed` when a menu cannot be written |
 | `REMOVE_INSTALL id=` | `PROGRESS step=prepare/remove/boot/finish percent=` | removes the install with that id like `UNINSTALL`, found by its `install-<id>.id`; when its folder was not found, only its entries leave the menus. `running_system` for the running install, `not_installed` for an unknown id |
 
 `(+fd)`: the package's file descriptor travels with the line (`SCM_RIGHTS`); pc-installd closes it after the

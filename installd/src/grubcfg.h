@@ -92,8 +92,8 @@ int is_valid_entry_title(const char *text);
 int is_valid_entry_params(const char *text);
 
 /* The person's own kernel options (boot-menu.conf options=, the startup menu page): every LineageOS entry that has an
- * id gets them, that is an install's own entry and its previous system (and the copies made from it); safe graphics,
- * NVIDIA and debug start as they are. An entry's own params= come after them. */
+ * id gets them, that is an install's own entry and its previous system (and the copies made from it); safe graphics
+ * and debug start as they are. An entry's own params= come after them. */
 #define BOOT_OPTIONS_MAX 256
 int is_valid_boot_options(const char *text);
 /* text (an install's entry blocks) with options after the kernel arguments of each block whose id is lineage-*.

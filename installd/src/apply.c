@@ -720,6 +720,21 @@ int run_drop_previous(const struct apply_job *job, const char **error)
 	return *error ? -1 : 0;
 }
 
+int run_refresh_entry(const struct apply_job *job, const char **error)
+{
+	struct apply_run *r = start_run(job, on_no_progress, NULL);
+	*error = r ? NULL : "io";
+	if (!r)
+		return -1;
+	*error = open_folder(r);
+	r->is_menu_changed = !*error;
+	*error = *error ? *error : save_entry(r);
+	sync();
+	checkpoint_fs(r->folder);
+	end_run(r);
+	return *error ? -1 : 0;
+}
+
 int run_reinstall_loaders(const struct apply_job *job, const char **error)
 {
 	struct apply_run *r = start_run(job, on_no_progress, NULL);

@@ -1291,19 +1291,42 @@ static const char *apply_running_tries(struct server *s, const char *value)
 	return failed ? "menu_failed" : NULL;
 }
 
+/* The update was written by the pc-installd of the system before it, with that build's variants (grubcfg.c VARIANTS):
+ * the first completed start of the new system writes the entry again with its own, so a variant a build dropped (the
+ * NVIDIA one) leaves the menu now, not after one more update. Only logged when it fails: the count is already done. */
+static void refresh_running_entry(const struct request *q)
+{
+	struct apply_job job;
+	const char *error = open_running(q, &job);
+	if (!error && !job.is_previous)
+		run_refresh_entry(&job, &error);
+	if (error)
+		log_line("pc-installd: the menu entry of the running install was not refreshed (%s)", error);
+}
+
+static void keep_running_entry(const struct request *q) { (void)q; }
+
 /* done: a start completed (init, pc-installd --boot-done); retry: two more starts of the new system; keep: the
  * previous system goes on starting, without the message. */
 static const struct {
 	const char *state;
 	const char *value;
-} TRIES_STATES[] = { { "done", NULL }, { "retry", TRIES_ARMED }, { "keep", TRIES_KEEP } };
+	void (*after)(const struct request *);
+} TRIES_STATES[] = { { "done", NULL, refresh_running_entry },
+		     { "retry", TRIES_ARMED, keep_running_entry },
+		     { "keep", TRIES_KEEP, keep_running_entry } };
 
 static const char *handle_set_boot_tries(const struct request *q)
 {
 	const char *state = find_field(q->m, "state");
-	for (size_t i = 0; state && i < sizeof TRIES_STATES / sizeof *TRIES_STATES; i++)
-		if (!strcmp(state, TRIES_STATES[i].state))
-			return apply_running_tries(q->s, TRIES_STATES[i].value);
+	for (size_t i = 0; state && i < sizeof TRIES_STATES / sizeof *TRIES_STATES; i++) {
+		if (strcmp(state, TRIES_STATES[i].state))
+			continue;
+		const char *error = apply_running_tries(q->s, TRIES_STATES[i].value);
+		if (!error)
+			TRIES_STATES[i].after(q);
+		return error;
+	}
 	return "bad_request";
 }
 

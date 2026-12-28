@@ -67,6 +67,10 @@ int run_remove_developer_key(const struct apply_job *job, int *removed, const ch
  * Errors: not_installed, mount_failed, io, menu_failed. */
 int run_drop_previous(const struct apply_job *job, const char **error);
 
+/* Writes this install's entry again in every menu, with the variants of the running pc-installd (grubcfg.c VARIANTS).
+ * Errors: not_installed, mount_failed, menu_failed. */
+int run_refresh_entry(const struct apply_job *job, const char **error);
+
 /* Puts the loaders kept in the install folder (<folder>/boot, from the last package that carried them) on every
  * ESP with our menu again, then rewrites the menus. job->loaders (16 bytes) gets find_refresh_name(). Errors:
  * not_installed, mount_failed, no_loaders (no copy kept), io, menu_failed. */

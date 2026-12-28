@@ -95,9 +95,8 @@ static const struct {
 } VARIANTS[] = {
 	{ "LineageOS (%s)", " --class lineage --id lineage-%s", "quiet", is_always, find_kernel, find_initrd },
 	{ "LineageOS (%s), safe graphics", "", "nomodeset", is_always, find_kernel, find_initrd },
-	/* Laptops with an NVIDIA card next to the integrated GPU: NVIDIA is not supported yet, and with nouveau
-	 * on it the system could start on that card and keep restarting its graphics. */
-	{ "LineageOS (%s), NVIDIA", "", "nouveau.modeset=0 quiet", is_always, find_kernel, find_initrd },
+	/* No NVIDIA variant: its nouveau.modeset=0 left a desktop whose only GPU is NVIDIA without a screen. Whoever
+	 * needs it puts it in the startup menu's kernel options (options=). */
 	{ "LineageOS (%s), previous system", " --id lineage-%s" PREVIOUS_KEY_SUFFIX,
 	  "pc.previous=1 androidboot.pc.fallback=${lineage_%s_tries} quiet", has_previous, find_old_kernel,
 	  find_old_initrd },

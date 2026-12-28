@@ -357,9 +357,16 @@ class InstallerViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun chooseEncrypt(encrypt: Boolean) = on(FlowEvent.EncryptChosen(encrypt))
 
-    /** With the Google apps chosen and not on the USB drive, the online list must have them for this system first. */
-    fun review() = runDaemon(FlowEvent::CheckFailed) { client ->
-        findGoogleApps().fold({ client.check(state.value.plan()).fold(FlowEvent::Checked, FlowEvent::CheckFailed) }, FlowEvent::CheckFailed)
+    /**
+     * With the Google apps chosen and not on the USB drive, the online list must have them for this system first. The
+     * last error goes first, so the same error pressed twice is shown and read out again (ErrorNote).
+     */
+    fun review() {
+        if (_busy.value) return
+        on(FlowEvent.ReviewStarted)
+        runDaemon(FlowEvent::CheckFailed) { client ->
+            findGoogleApps().fold({ client.check(state.value.plan()).fold(FlowEvent::Checked, FlowEvent::CheckFailed) }, FlowEvent::CheckFailed)
+        }
     }
 
     private fun findGoogleApps(): DaemonResult<Unit> {

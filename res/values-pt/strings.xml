@@ -5,6 +5,7 @@
     <string name="step_of">Etapa %1$d de %2$d</string>
     <string name="back">Voltar</string>
     <string name="next">Continuar</string>
+    <string name="busy">Aguarde</string>
 
     <string name="welcome_title">Instalar o LineageOS neste computador</string>
     <string name="welcome_body">O LineageOS fica numa pasta de uma partição que você já tem. Seus arquivos continuam onde estão.</string>

@@ -155,6 +155,8 @@ sealed interface FlowEvent {
     data class DataSizeChosen(val bytes: Long) : FlowEvent
     data class EncryptChosen(val encrypt: Boolean) : FlowEvent
     data class Checked(val check: PlanCheck) : FlowEvent
+    /** Continue on the options page: the last error goes, so a new one is shown and read out again. */
+    data object ReviewStarted : FlowEvent
     data class CheckFailed(val error: InstallError) : FlowEvent
     data class UpdateFound(val update: UpdateInfo) : FlowEvent
     data class UpdateMissing(val error: InstallError) : FlowEvent
@@ -276,6 +278,7 @@ object InstallerFlow {
         is FlowEvent.DataSizeChosen -> onDataSizeChosen(s, e.bytes)
         is FlowEvent.EncryptChosen -> s.copy(encrypt = e.encrypt)
         is FlowEvent.Checked -> s.copy(screen = Screen.SUMMARY, check = e.check, error = null)
+        FlowEvent.ReviewStarted -> s.copy(error = null)
         is FlowEvent.CheckFailed -> s.copy(screen = Screen.FORMS, error = e.error, espFor = findEspOffer(s, e.error))
         is FlowEvent.UpdateFound -> s.copy(screen = Screen.UPDATE_FOUND, update = e.update, error = null)
         is FlowEvent.UpdateMissing -> s.copy(screen = Screen.UPDATE_HOME, update = null, error = e.error)

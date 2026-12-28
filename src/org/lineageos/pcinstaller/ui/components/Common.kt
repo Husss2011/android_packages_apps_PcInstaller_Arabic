@@ -1,12 +1,15 @@
 package org.lineageos.pcinstaller.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -21,10 +24,13 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,9 +67,20 @@ fun SecondaryButton(text: String, enabled: Boolean = true, icon: ImageVector? = 
     }
 }
 
+/**
+ * An error, brought into view and read out when it appears. It sits at the top of a page the person may have scrolled
+ * down to the button that caused it, and TalkBack does not speak a note that only appeared (#603).
+ */
 @Composable
 fun ErrorNote(error: InstallError?) {
-    error?.let { Note(stringResource(Texts.error(it)), isError = true) }
+    val text = error?.let { stringResource(Texts.error(it)) } ?: return
+    val view = LocalView.current
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(text) {
+        requester.bringIntoView()
+        @Suppress("DEPRECATION") view.announceForAccessibility(text)
+    }
+    Box(Modifier.fillMaxWidth().bringIntoViewRequester(requester)) { Note(text, isError = true) }
 }
 
 @Composable

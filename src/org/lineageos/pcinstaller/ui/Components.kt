@@ -50,6 +50,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -167,9 +169,11 @@ fun Note(text: String, isError: Boolean = false) {
     Banner(icon, text, accent = accent)
 }
 
+/** Spoken as "Please wait", so TalkBack says why the main button next to it is turned off. */
 @Composable
 fun BusyIndicator() {
-    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+    val description = stringResource(R.string.busy)
+    CircularProgressIndicator(Modifier.size(24.dp).semantics { contentDescription = description }, strokeWidth = 3.dp)
 }
 
 @Composable

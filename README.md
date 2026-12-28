@@ -65,9 +65,12 @@ the device tree only adds both to `PRODUCT_PACKAGES`.
       session"). pc-installd looks there itself (`INFO stick_google_apps=`, the image size, 0 without one) and the
       hint says it is copied from the drive. A drive that is only the ISO (written with dd or Etcher) has no such
       folder; then the add-on is downloaded.
-    - **A download:** "Next" fetches the online list and looks up the add-on for this build; without a connection the
-      form says "Could not get the Google apps. Connect to the internet, or turn off Google apps." and a list without
-      one for this build says to turn the switch off and add the apps after the first start. "Install" then downloads
+    - **A download:** "Continue" fetches the online list and looks up the add-on for this build; without a connection
+      the form says "Could not get the Google apps. Connect to the internet, or turn off Google apps." and a list
+      without one for this build says to turn the switch off and add the apps after the first start. Like every error
+      note (`ErrorNote`), it is scrolled into view and read out by TalkBack when it appears, and each press of
+      Continue clears the last one first, so pressing again speaks it again (#603). While the page works, the spinner
+      next to the turned off button is read as "Please wait". "Install" then downloads
       the zip (into the app's files, which is RAM in the live session; Cancel keeps the part for a retry), checks size
       and sha256 like System updates, and only then starts the install with the zip's descriptor. A failed download
       returns to the review with a dialog: press Install to try again, or "Install without them".

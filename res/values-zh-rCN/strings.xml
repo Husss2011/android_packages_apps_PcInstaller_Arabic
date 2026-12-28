@@ -5,6 +5,7 @@
     <string name="step_of">第 %1$d 步，共 %2$d 步</string>
     <string name="back">返回</string>
     <string name="next">继续</string>
+    <string name="busy">请稍候</string>
 
     <string name="welcome_title">在这台电脑上安装 LineageOS</string>
     <string name="welcome_body">LineageOS 将安装到现有分区的一个文件夹中，你原有的文件会保持不变。</string>

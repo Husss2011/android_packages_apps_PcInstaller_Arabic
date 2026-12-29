@@ -1,6 +1,7 @@
 package org.lineageos.pcinstaller.ui
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Downloading
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -70,6 +72,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.lineageos.pcinstaller.FirmwareActivity
+import org.lineageos.pcinstaller.FirmwareRepository
 import org.lineageos.pcinstaller.R
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
@@ -113,6 +117,8 @@ private val TILE_CELL = 320.dp
 
 @Composable
 fun UpdateHomeScreen(state: FlowState, busy: Boolean, actions: Actions) {
+    // Firmware updates are in the image only when its build had fwupd (README, "Firmware updates").
+    val hasFirmware = remember { FirmwareRepository.isAvailable() }
     Page(
         icon = Icons.Rounded.SystemUpdate,
         title = stringResource(R.string.updates_name),
@@ -138,6 +144,7 @@ fun UpdateHomeScreen(state: FlowState, busy: Boolean, actions: Actions) {
             composable { AddonsCard(state, busy, actions) },
             composable { UsbCard(busy, actions) },
             composable { BootMenuCard(state, busy, actions) },
+            composable { FirmwareCard(busy) }.takeIf { hasFirmware },
             state.developerMode?.let { mode -> composable { DeveloperCard(mode, state, busy, actions) } },
         ))
         state.patchToRemove?.let {
@@ -167,6 +174,20 @@ private fun FileCard(busy: Boolean, actions: Actions) {
             Hint(stringResource(R.string.updates_file_body))
             OutlinedButton(onClick = actions.pickPackage, enabled = !busy) {
                 IconLabel(Icons.Rounded.FileOpen, stringResource(R.string.updates_file_choose))
+            }
+        }
+    }
+}
+
+/** System updates > Firmware: its own page (FirmwareActivity), off until the person turns it on there. */
+@Composable
+private fun FirmwareCard(busy: Boolean) {
+    val context = LocalContext.current
+    ContentCard(title = stringResource(R.string.firmware_name), icon = Icons.Rounded.DeveloperBoard, accent = Accent.SECONDARY) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Hint(stringResource(R.string.firmware_card_body))
+            FilledTonalButton(onClick = { context.startActivity(Intent(context, FirmwareActivity::class.java)) }, enabled = !busy) {
+                IconLabel(Icons.Rounded.DeveloperBoard, stringResource(R.string.firmware_open))
             }
         }
     }

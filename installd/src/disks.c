@@ -175,7 +175,8 @@ static void measure_free(const struct sys_env *env, const struct sys_ops *ops, s
 	ops->umount(env, dir);
 }
 
-static void read_partition(const struct sys_env *env, const struct sys_ops *ops, const char *name, struct partition *p)
+/* What the partition table, sysfs and the superblock say; nothing is mounted. */
+static void read_partition_info(const struct sys_env *env, const char *name, struct partition *p)
 {
 	char path[PATH_MAX];
 	unsigned long long v = 0;
@@ -190,6 +191,11 @@ static void read_partition(const struct sys_env *env, const struct sys_ops *ops,
 	read_esp_flag(env, p);
 	read_iso_id(env, p->disk, p->disk_iso_id, sizeof p->disk_iso_id);
 	p->is_removable = is_removable_disk(env, p->disk);
+}
+
+static void read_partition(const struct sys_env *env, const struct sys_ops *ops, const char *name, struct partition *p)
+{
+	read_partition_info(env, name, p);
 	measure_free(env, ops, p);
 }
 
@@ -304,6 +310,38 @@ int find_partitions(const struct sys_env *env, const struct sys_ops *ops, struct
 	count = visit_block_devices(env, ops, visit_whole_disk, out, count, max);
 	apply_boot_ranks(env, ops, out, count);
 	return count;
+}
+
+/* ---- the ESP firmware updates write to ------------------------------------------------ */
+
+#define MAX_ESPS 32
+
+/* ESPs only, read without mounting anything: firmware updates look for theirs at every start while they are on, and
+ * those starts touch no other partition. */
+static int visit_esp(const struct sys_env *env, const struct sys_ops *ops, const char *name, struct partition *out,
+		     int count, int max)
+{
+	(void)ops;
+	if (count >= max || !is_partition(env, name))
+		return count;
+	read_partition_info(env, name, &out[count]);
+	return count + (out[count].is_esp != 0);
+}
+
+int find_running_esp(const struct sys_env *env, const struct sys_ops *ops, const char *running_part,
+		     struct partition *out)
+{
+	static struct partition esps[MAX_ESPS];
+	struct partition target = { 0 };
+	snprintf(target.name, sizeof target.name, "%.31s", running_part);
+	read_disk_name(env, running_part, target.disk, sizeof target.disk);
+	int count = visit_block_devices(env, ops, visit_esp, esps, 0, MAX_ESPS);
+	apply_boot_ranks(env, ops, esps, count);
+	const struct partition *esp = find_esp(esps, count, &target);
+	if (!esp)
+		return -1;
+	*out = *esp;
+	return 0;
 }
 
 /* The live drive leaves with its medium: every partition on a disk that holds a live system is marked. Only for when

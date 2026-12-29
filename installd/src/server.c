@@ -919,6 +919,7 @@ static void send_addon(void *ctx, const struct addon_info *addon)
 	line_add(&l, "name", addon->name);
 	line_add(&l, "title", addon->title);
 	line_add(&l, "version", addon->version);
+	line_add(&l, "requires", addon->requires);
 	line_add_u64(&l, "size", addon->size);
 	line_add_u64(&l, "bundled", (unsigned long long)addon->is_bundled);
 	send_line(q, &l);

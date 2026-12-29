@@ -36,6 +36,7 @@ struct addon_zip {
 	char title[ADDON_TITLE_MAX + 1];
 	char version[ADDON_VERSION_MAX + 1]; /* addon.json "version", optional: empty when it has none */
 	char build[ADDON_BUILD_MAX + 1];     /* addon.json "build": the ro.system.build.date.utc it was made for, or empty */
+	char requires[ADDON_NAME_MAX + 1];   /* addon.json "requires": the add-on it needs installed, or empty */
 };
 
 /* An add-on copied into addons/<stem>.img.tmp, waiting for the commit of the update it came with. */
@@ -52,6 +53,7 @@ struct addon_info {
 	char name[ADDON_NAME_MAX + 1];
 	char title[ADDON_TITLE_MAX + 1];
 	char version[ADDON_VERSION_MAX + 1]; /* from the json next to the image; empty for old ones */
+	char requires[ADDON_NAME_MAX + 1];   /* the add-on it was added over (its addon.json "requires"), or empty */
 	unsigned long long size;
 	int is_bundled;
 };
@@ -62,12 +64,13 @@ int is_addon_zip(int fd);
 const char *open_addon_zip(struct addon_zip *z, int fd);
 /* Installing google-apps removes the chrome and webview add-ons in the same call (their files are in google-apps).
  * Errors: not_installed, mount_failed, bad_request (a name the installer keeps), addon_included (chrome or webview
- * while google-apps is installed), no_room, io.
+ * while google-apps is installed), addon_requires (the add-on its addon.json "requires" names is not installed:
+ * gemini without google-apps), no_room, io.
  * Progress steps: prepare, system, finish. */
 int run_add_addon(const struct apply_job *job, const struct addon_zip *z, install_progress progress, void *ctx,
 		  const char **error);
 /* For an update that brings an add-on (run_apply): copies z into folder/addons/<stem>.img.tmp, which pc-init does
- * not read. The caller checked the room. Errors: bad_request, addon_included, bad_package, no_room, io. */
+ * not read. The caller checked the room. Errors: bad_request, addon_included, addon_requires, bad_package, no_room, io. */
 const char *stage_addon(const char *folder, const struct addon_zip *z, copy_progress on_bytes, void *ctx,
 			struct addon_stage *out);
 /* Renames the staged image into place, writes its json and takes the chrome and webview add-ons out (google-apps).
@@ -81,7 +84,8 @@ int is_addon_for_build(const struct addon_zip *z, const char *build);
  * drive, LIVE_ADDONS_DIR): the last one in name order (the newest release) made for build. Returns its open descriptor
  * with z filled, or -1 when there is none. */
 int find_addon_in_dir(const char *dir, const char *name, const char *build, struct addon_zip *z);
-/* Errors: bad_request (no such add-on, or a bundled one), io, mount_failed. */
+/* Also removes the add-ons that require name (gemini goes with google-apps).
+ * Errors: bad_request (no such add-on, or a bundled one), io, mount_failed. */
 int run_remove_addon(const struct apply_job *job, const char *name, const char **error);
 
 typedef void (*addon_listener)(void *ctx, const struct addon_info *addon);

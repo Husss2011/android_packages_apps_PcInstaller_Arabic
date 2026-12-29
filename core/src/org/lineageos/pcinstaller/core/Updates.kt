@@ -42,6 +42,8 @@ data class CatalogAddon(
     val flavors: List<String>,
     /** The ro.system.build.date.utc it was made and checked for; empty for add-ons that follow no build. */
     val build: String = "",
+    /** The add-ons it needs installed first (gemini: google-apps); pc-installd refuses it without them. */
+    val requires: List<String> = emptyList(),
 ) {
     /** What PackageDownload fetches; the add-on has no build, it is told by its version. */
     fun toEntry(language: String) = CatalogEntry(name, version, "", pickLanguage(title, language), url, size, sha256)
@@ -144,8 +146,13 @@ object Updates {
             // The google-apps add-on carries Chrome and the WebView: with it installed their add-ons are not offered.
             .filter { !(it.name in INCLUDED_IN_GOOGLE_APPS && GOOGLE_APPS_ADDON in byName) }
             .filter { it.name.isNotEmpty() && it.url.isNotEmpty() && (it.flavors.isEmpty() || flavor in it.flavors) }
+            // An add-on that needs another one (gemini needs google-apps) is offered once that one is installed.
+            .filter { it.requires.all(byName::containsKey) }
             .mapNotNull { offerFor(it, byName[it.name]) }
     }
+
+    /** The installed add-ons that were added over name: pc-installd removes them together with it. */
+    fun findDependents(installed: List<Addon>, name: String): List<Addon> = installed.filter { it.requires == name }
 
     private fun offerFor(addon: CatalogAddon, installed: Addon?): AddonOffer? = when {
         installed == null -> AddonOffer(addon, null)

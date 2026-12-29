@@ -523,7 +523,7 @@ command. The four package commands are specified in `device/pc/pc_x86_64/docs/UP
 errors with `ERR code=` like every other command (the app also accepts `ERROR code=`). `PACKAGE_INFO` and `APPLY_PACKAGE` also take an add-on zip (`addon.img` and `addon.json` stored without
 compression, as `device/pc/pc_x86_64/addons/make_addon.py` writes it), told by its first bytes: `PACKAGE_INFO` answers
 `OK type=addon name= description=<title> size=`, and `APPLY_PACKAGE` writes `addons/<NN>-<name>.img` (NN above every
-existing one, or the same file when the name is already there) with a `.json` next to it (name, title and the optional `version` of `addon.json`; `ADDONS` reports it, empty when there is none), then `OK reboot=1`. An add-on
+existing one, or the same file when the name is already there) with a `.json` next to it (name, title, the optional `version` and `requires` of `addon.json`; `ADDONS` reports them, empty when there is none), then `OK reboot=1`. An add-on
 is not signed: `bad_package` unless `addon.json` says format 1, Android 17, arch x86_64 and a name of `a-z0-9-`, and the
 image is ext4; `bad_request` for the names `google` and `none`. Updates keep `addons/`.
 The add-on `google-apps` (everything of the Google apps edition, Chrome and Google's WebView included, over the microG edition: Google Play services, Play Store, the Googlebook apps; it replaces the `chrome` and `webview` add-ons: installing it removes them, and they are refused with `addon_included` while it is in, `INCLUDED_IN_GOOGLE_APPS` in `addon.c` and `Updates.kt`; see the
@@ -531,6 +531,12 @@ device README) is the one case where the edition is not told by Phonesky: its im
 `product/etc/pc-addons/google-apps`, which `find_running_flavor` (and `Updates.findEdition`) read first as `microg`, so
 the install keeps getting the microG update with the add-on on top. `APPLY_PACKAGE` refuses that add-on alone on a system
 that already is the `gapps` edition (`wrong_flavor`).
+An add-on can need another one: `addon.json` `"requires": ["<name>"]` (at most one name; a list that cannot be read, or
+names more, is `bad_package`). The `gemini` add-on (Gemini and Magic Pointer, device README) requires `google-apps`.
+`APPLY_PACKAGE` refuses it with `addon_requires` while `google-apps` is not in `addons/`; the `.json` next to the image
+keeps `requires`, `ADDONS` reports it (`requires=`), and `REMOVE_ADDON` of `google-apps` removes every add-on that
+requires it in the same call (the app's dialog names them, `Updates.findDependents`). System updates offers an add-on
+whose `updates.json` entry has `"requires"` only once those add-ons are installed (`Updates.findAddonOffers`).
 
 **An update with its add-on (the Google apps edition moving to microG).** `APPLY_PACKAGE` of an update takes a second
 descriptor on the same write: the add-on zip that goes in with it (`job.addon`, `apply.h`). Only the `google-apps`
@@ -659,7 +665,7 @@ the signature is `openssl dgst -sha256 -sign developer.key -out manifest.sig man
 hint), `mount_failed_generic` (any other file system), `copy_failed`, `data_failed`,
 `esp_failed`, `esp_full` (the ESP has no room for the loaders), `efi_failed`, `boot_failed`, `menu_failed`, `no_loaders`, `io_error`, `not_installed`, `running_system`,
 `no_update_source`, `no_menu`, and for the package commands `bad_package`, `bad_signature`, `no_certificate`, `bad_key` (developer mode),
-`wrong_flavor`, `wrong_base`, `no_room`, `io`, and for add-ons `addon_included` and `addon_not_found` (`INSTALL addon=` without a
+`wrong_flavor`, `wrong_base`, `no_room`, `io`, and for add-ons `addon_included`, `addon_requires` and `addon_not_found` (`INSTALL addon=` without a
 descriptor and no such zip on the USB drive). The app adds `google_apps_offline` and `google_apps_missing` (the
 install's Google apps choice: the online list cannot be reached, or has no add-on for this build), `daemon_unreachable`, `file_unreadable` (the
 picked file cannot be opened), `network` and `catalog_unreadable` (the online list), `download_failed` and

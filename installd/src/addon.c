@@ -162,6 +162,22 @@ static int copy_key(const char *text, const struct json_token *t, const char *ke
 	return v < 0 ? -1 : copy_json_string(text, t, v, out, cap);
 }
 
+/* "requires": the add-on this one needs laid under it (make_addon.py REQUIRES: gemini needs google-apps). At most one
+ * name; a list that cannot be read, or names more, makes the zip unreadable, so a requirement is never dropped. */
+static int read_requires(const char *text, const struct json_token *t, struct addon_zip *z)
+{
+	int list = find_json_key(text, t, 0, "requires");
+	z->requires[0] = '\0';
+	if (list < 0 || (t[list].type == JSON_ARRAY && !t[list].count))
+		return 0;
+	int item = t[list].type == JSON_ARRAY && t[list].count == 1 ? find_json_item(t, list, 0) : -1;
+	if (item >= 0 && !copy_json_string(text, t, item, z->requires, sizeof z->requires) &&
+	    is_valid_addon_name(z->requires))
+		return 0;
+	z->requires[0] = '\0';
+	return -1;
+}
+
 static int read_addon_json(const char *text, size_t len, struct addon_zip *z)
 {
 	struct json_token t[JSON_TOKENS];
@@ -170,7 +186,7 @@ static int read_addon_json(const char *text, size_t len, struct addon_zip *z)
 	    !is_number(text, t, 0, "format", ADDON_FORMAT) || !is_number(text, t, 0, "android", ADDON_ANDROID) ||
 	    copy_key(text, t, "arch", arch, sizeof arch) || strcmp(arch, ADDON_ARCH) ||
 	    copy_key(text, t, "name", z->name, sizeof z->name) || !is_valid_addon_name(z->name) ||
-	    copy_key(text, t, "title", z->title, sizeof z->title))
+	    copy_key(text, t, "title", z->title, sizeof z->title) || read_requires(text, t, z))
 		return -1;
 	clean_title(z->title);
 	/* The version is optional and compared by the app as text: an unreadable one counts as none. */
@@ -334,6 +350,9 @@ static int read_sidecar(const struct addon_run *r, const char *file, struct addo
 		 !copy_key((const char *)data, t, "title", out->title, sizeof out->title);
 	if (ok && copy_key((const char *)data, t, "version", out->version, sizeof out->version))
 		out->version[0] = '\0';
+	/* What it was added over (addon.json "requires"); sidecars written before that have none. */
+	if (ok && copy_key((const char *)data, t, "requires", out->requires, sizeof out->requires))
+		out->requires[0] = '\0';
 	free(data);
 	return ok;
 }
@@ -346,6 +365,7 @@ static void fill_file(const struct addon_run *r, const char *file, struct addon_
 	out->prefix = split_file_name(file, out->info.name, sizeof out->info.name);
 	snprintf(out->info.title, sizeof out->info.title, "%s", out->info.name);
 	out->info.version[0] = '\0';
+	out->info.requires[0] = '\0';
 	out->info.is_bundled = !read_sidecar(r, file, &out->info) || is_kept_name(out->info.name);
 	build_path(r, file, path, sizeof path);
 	out->info.size = !lstat(path, &st) ? (unsigned long long)st.st_size : 0;
@@ -427,9 +447,10 @@ static void build_stage_path(const struct addon_stage *st, const char *suffix, c
 static int save_sidecar(const struct addon_stage *st)
 {
 	const struct addon_zip *z = st->z;
-	char text[ADDON_TITLE_MAX + ADDON_NAME_MAX + ADDON_VERSION_MAX + 80], path[PATH_MAX];
-	snprintf(text, sizeof text, "{\n  \"name\": \"%s\",\n  \"title\": \"%s\",\n  \"version\": \"%s\"\n}\n", z->name,
-		 z->title, z->version);
+	char text[ADDON_TITLE_MAX + 2 * ADDON_NAME_MAX + ADDON_VERSION_MAX + 100], path[PATH_MAX];
+	snprintf(text, sizeof text,
+		 "{\n  \"name\": \"%s\",\n  \"title\": \"%s\",\n  \"version\": \"%s\",\n  \"requires\": \"%s\"\n}\n",
+		 z->name, z->title, z->version, z->requires);
 	build_stage_path(st, ".json", path, sizeof path);
 	return save_text_file(path, text);
 }
@@ -488,6 +509,9 @@ static const char *plan_addon(const struct addon_run *r, const struct addon_zip 
 	 * from two add-ons. */
 	if (!error && is_included_in_google_apps(z->name) && find_file(files, count, GOOGLE_APPS_ADDON))
 		error = "addon_included";
+	/* An add-on that needs another one (gemini needs google-apps) goes in only over it. */
+	if (!error && *z->requires && !find_file(files, count, z->requires))
+		error = "addon_requires";
 	if (!error && !same && (prefix > LAST_PREFIX || count >= MAX_ADDONS))
 		error = "io";
 	if (error)
@@ -603,6 +627,16 @@ int run_add_addon(const struct apply_job *job, const struct addon_zip *z, instal
 
 /* ---- removing and listing ------------------------------------------------------------- */
 
+/* The add-ons added over name (their "requires"): they go with it, as gemini goes with google-apps. */
+static int remove_dependents(const struct addon_run *r, const struct addon_file *files, int count, const char *name)
+{
+	int failed = 0;
+	for (int i = 0; i < count; i++)
+		failed |= !files[i].info.is_bundled && !strcmp(files[i].info.requires, name) &&
+			  remove_addon_files(r->dir, files[i].file);
+	return failed;
+}
+
 int run_remove_addon(const struct apply_job *job, const char *name, const char **error)
 {
 	static struct addon_file files[MAX_ADDONS];
@@ -613,7 +647,9 @@ int run_remove_addon(const struct apply_job *job, const char *name, const char *
 	if (!*error && (!found || found->info.is_bundled))
 		*error = "bad_request";
 	if (!*error) {
-		if (remove_addon_files(r.dir, found->file))
+		int failed = remove_addon_files(r.dir, found->file);
+		failed |= remove_dependents(&r, files, count, name);
+		if (failed)
 			*error = "io";
 		rmdir(r.dir); /* only when empty */
 		sync();

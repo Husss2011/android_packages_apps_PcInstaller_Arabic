@@ -212,6 +212,8 @@ data class Addon(
     val isBundled: Boolean,
     /** From the add-on's own addon.json; empty for one added without a version. */
     val version: String = "",
+    /** The add-on it was added over (addon.json "requires"): removing that one removes this one too. */
+    val requires: String = "",
 )
 
 /** One entry of the startup menu (BOOT_MENU): a LineageOS install, or another system the menu starts. */
@@ -341,6 +343,8 @@ enum class InstallError(val code: String) {
     WRONG_FLAVOR("wrong_flavor"),
     /** The chrome or webview add-on while google-apps (which carries Chrome and the WebView) is installed. */
     ADDON_INCLUDED("addon_included"),
+    /** An add-on whose addon.json "requires" names one that is not installed: gemini without google-apps. */
+    ADDON_REQUIRES("addon_requires"),
     WRONG_BASE("wrong_base"),
     NO_ROOM("no_room"),
     IO("io"),

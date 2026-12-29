@@ -173,6 +173,37 @@ int build_other_entry(char *out, size_t cap, const struct other_system *o)
 	return build_keyed_other_entry(out, cap, o, NULL);
 }
 
+/* The class comes from build_keyed_other_entry and stays when the person renames the entry. */
+static int is_windows_header(const char *line, size_t n)
+{
+	char head[512];
+	snprintf(head, sizeof head, "%.*s", (int)n, line);
+	return !strncmp(head, "menuentry ", 10) && strstr(head, " --class windows ") && strstr(head, " --id other-");
+}
+
+void find_windows_key(const char *text, char *out, size_t cap)
+{
+	out[0] = 0;
+	for (const char *p = text; *p && !out[0]; p += strcspn(p, "\n"), p += *p != 0) {
+		size_t n = strcspn(p, "\n");
+		if (!is_windows_header(p, n))
+			continue;
+		const char *key = strstr(p, " --id other-") + strlen(" --id ");
+		size_t len = strcspn(key, " {\n");
+		snprintf(out, cap, "%.*s", (int)(len < MENU_KEY_MAX ? len : 0), key);
+	}
+}
+
+int build_windows_options(char *options, size_t cap, const char *key)
+{
+	char joined[BOOT_OPTIONS_MAX + MENU_KEY_MAX + 32];
+	int n = snprintf(joined, sizeof joined, "%s%s" WINDOWS_BOOT_ARG "=%s", options, *options ? " " : "", key);
+	if (n < 0 || (size_t)n >= cap || (size_t)n >= sizeof joined)
+		return -1;
+	memcpy(options, joined, (size_t)n + 1);
+	return 0;
+}
+
 /* ---- the menu ------------------------------------------------------------------------- */
 
 int build_menu(char *out, size_t cap, const struct menu_params *m)

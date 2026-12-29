@@ -225,6 +225,8 @@
     <string name="boot_restart_to_title">Uruchomić ponownie w %1$s?</string>
     <string name="boot_restart_to_body">Komputer uruchomi się ponownie i raz uruchomi %1$s. Kolejne uruchomienia wrócą do zwykłej pozycji.</string>
     <string name="boot_restart_confirm">Uruchom ponownie</string>
+    <string name="restart_windows_working">Przygotowanie do ponownego uruchomienia.</string>
+    <string name="restart_windows_failed">Nie udało się uruchomić ponownie w systemie Windows</string>
     <string name="boot_hide">Ukryj</string>
     <string name="boot_show">Pokaż</string>
     <string name="boot_remove_title">Usunąć ten system LineageOS?</string>

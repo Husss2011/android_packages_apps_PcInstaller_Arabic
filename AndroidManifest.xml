@@ -76,6 +76,22 @@
             </intent-filter>
         </activity>
 
+        <!-- RESTART_TO_WINDOWS: the power menu's "Restart to Windows" (README, "Restart to Windows"). Callers that may
+             restart the computer only (SystemUI, Settings). -->
+        <activity
+            android:name=".RestartToWindowsActivity"
+            android:exported="true"
+            android:permission="android.permission.REBOOT"
+            android:theme="@style/Theme.PcInstaller.Translucent"
+            android:excludeFromRecents="true"
+            android:taskAffinity="org.lineageos.pcinstaller.restart"
+            android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode">
+            <intent-filter>
+                <action android:name="org.lineageos.pcinstaller.action.RESTART_TO_WINDOWS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- call(content://org.lineageos.pcinstaller.addons, "status", name): edition and add-on state. -->
         <provider
             android:name=".AddonStatusProvider"

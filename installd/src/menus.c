@@ -370,6 +370,18 @@ static int pick_menu_text_size(const struct menu_settings *s, const struct menu_
 	return pick_text_size(s->text_size, t->display_size, t->caps);
 }
 
+/* "Restart to Windows" (grubcfg.h): the LineageOS entries name the Windows entry only when this menu shows one and its
+ * GRUB can empty next_entry after the start. Only the grub.cfg gets it, boot-menu.conf keeps the person's options. */
+static void add_windows_option(struct menu_settings *s, const char *others, int can_remember)
+{
+	char key[MENU_KEY_MAX];
+	find_windows_key(others, key, sizeof key);
+	if (!can_remember || !*key)
+		return;
+	if (build_windows_options(s->options, sizeof s->options, key))
+		log_line("restart to windows: the kernel options are too long for %s", key);
+}
+
 int rebuild_menu_with(const char *dir, const char *others, const char *default_id, const struct menu_target *t)
 {
 	int is_efi = t->is_efi, can_remember = t->can_remember;
@@ -395,6 +407,7 @@ int rebuild_menu_with(const char *dir, const char *others, const char *default_i
 	if (!failed) {
 		settings->is_remembered = settings->is_remembered && can_remember;
 		checked_count = find_checked(texts, ids, count, can_remember, checked);
+		add_windows_option(settings, others, can_remember);
 	}
 	failed = failed || build_tweaked_entries(texts, ids, count, settings, checked, checked_count, tweaked) ||
 		 build_copies(dir, settings, copies, COPIES_MAX);

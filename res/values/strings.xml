@@ -236,6 +236,8 @@
     <string name="boot_restart_to_title">Restart to %1$s?</string>
     <string name="boot_restart_to_body">The computer restarts now and starts %1$s once. The next starts go back to the usual entry.</string>
     <string name="boot_restart_confirm">Restart</string>
+    <string name="restart_windows_working">Getting ready to restart.</string>
+    <string name="restart_windows_failed">Could not restart to Windows</string>
     <string name="boot_hide">Hide</string>
     <string name="boot_show">Show</string>
     <string name="boot_remove_title">Remove this LineageOS?</string>

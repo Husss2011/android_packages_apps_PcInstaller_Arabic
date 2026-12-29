@@ -590,6 +590,29 @@ pc-installd); make it off the main thread. Any other method returns null.
 After a failure the page stays open with the message and "Install" tries again; the result is sent when the person
 leaves it.
 
+### Restart to Windows
+
+The power menu (and Settings) can offer "Restart to Windows": the computer restarts and GRUB starts Windows once; the
+starts after that go back to the usual entry. It is the startup menu page's "Restart to this system" for the Windows
+entry, reachable without opening System updates.
+
+- **Where the system learns that Windows is there**: every rebuild of a `grub.cfg` whose menu shows a Windows entry
+  (`--class windows`: the EFI `bootmgfw.efi` or, for BIOS, `bootmgr`/`ntldr`; renamed entries keep the class) and whose
+  GRUB can write `grubenv` adds `androidboot.pc.windows=<other-key>` to every LineageOS entry (`find_windows_key`,
+  `build_windows_options` in `grubcfg.c`, `add_windows_option` in `menus.c`). Android reads it as `ro.boot.pc.windows`.
+  A hidden Windows entry, a menu on NTFS, or an old GRUB without `save_env` gives no property. It is not written to
+  `boot-menu.conf` and does not show among the person's kernel options.
+- **When it appears**: from the first start after a rebuild with this code. An OTA's own install writes `grub.cfg` with
+  the old build's pc-installd; the first start of the new build rewrites the running install's entry
+  (`pc-installd --boot-done`), so the property is there from the second start on. Any startup menu change rebuilds too.
+- **The restart** (`RestartToWindowsActivity`): `startActivity(Intent("org.lineageos.pcinstaller.action.RESTART_TO_WINDOWS")
+  .setPackage("org.lineageos.pcinstaller"))`, for callers holding `android.permission.REBOOT` (SystemUI, Settings; in
+  HSUM start it as the current user). A translucent dialog asks "Restart to Windows?", then `SET_NEXT_BOOT
+  key=<ro.boot.pc.windows>` and `PowerManager.reboot`. Errors stay in the dialog (`no_env`, `bad_request` when the entry
+  was hidden since the start, `daemon_unreachable`). Without the property the activity closes at once, so callers show
+  the item only when `ro.boot.pc.windows` is not empty.
+- Several Windows entries (two disks): the first one in menu order. The others stay on the startup menu page.
+
 ### Developer mode: test patches signed with your own key
 
 For contributors who build a fix and want to try it on their own hardware before sending it (#582). Off by default.

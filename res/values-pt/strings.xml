@@ -235,6 +235,8 @@
     <string name="boot_restart_to_title">Reiniciar em %1$s?</string>
     <string name="boot_restart_to_body">O computador reinicia agora e inicia %1$s uma vez. As próximas inicializações voltam à opção de sempre.</string>
     <string name="boot_restart_confirm">Reiniciar</string>
+    <string name="restart_windows_working">Preparando para reiniciar.</string>
+    <string name="restart_windows_failed">Não foi possível reiniciar no Windows</string>
     <string name="boot_hide">Ocultar</string>
     <string name="boot_show">Mostrar</string>
     <string name="boot_remove_title">Remover este LineageOS?</string>

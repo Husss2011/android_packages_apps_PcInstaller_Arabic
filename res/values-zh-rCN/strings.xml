@@ -235,6 +235,8 @@
     <string name="boot_restart_to_title">重启到 %1$s？</string>
     <string name="boot_restart_to_body">电脑将立即重启，并启动一次 %1$s。之后的启动会恢复为平常的选项。</string>
     <string name="boot_restart_confirm">重启</string>
+    <string name="restart_windows_working">正在准备重启。</string>
+    <string name="restart_windows_failed">无法重启到 Windows</string>
     <string name="boot_hide">隐藏</string>
     <string name="boot_show">显示</string>
     <string name="boot_remove_title">要移除此 LineageOS 吗？</string>

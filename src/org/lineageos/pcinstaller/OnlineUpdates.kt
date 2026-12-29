@@ -66,6 +66,7 @@ object OnlineUpdates {
             sha256 = text("sha256").lowercase(),
             flavors = (json["flavors"] as? List<*>).orEmpty().map { it.toString().trim() },
             build = text("build"),
+            requires = (json["requires"] as? List<*>).orEmpty().map { it.toString().trim() },
         )
     }
 

@@ -93,6 +93,7 @@
     <string name="addon_add">Dodaj dodatek</string>
     <string name="addon_bundled">Dostarczone wraz z instalacją</string>
     <string name="addon_remove_title">Usunąć dodatek %1$s?</string>
+    <string name="addon_remove_dependents_body">Te dodatki go wymagają i też zostaną usunięte: %1$s. Potem uruchom komputer ponownie, aby zakończyć.</string>
     <string name="usb_section">Aktualizacja z dysku USB</string>
     <string name="package_update_title">Zainstalować tę aktualizację?</string>
     <string name="package_patch_title">Zastosować tę łatkę?</string>
@@ -134,6 +135,7 @@
     <string name="error_no_certificate">Na tym komputerze brakuje pliku potrzebnego do sprawdzenia aktualizacji. Zaktualizuj raz za pomocą dysku USB, a następnie spróbuj ponownie.</string>
     <string name="error_wrong_flavor">Ta aktualizacja dotyczy innej edycji (z usługami Google lub bez nich). Pobierz aktualizację odpowiednią dla swojej.</string>
     <string name="error_addon_included">Ten dodatek jest już częścią dodatku aplikacji Google. Usuń go najpierw, jeśli chcesz tylko ten.</string>
+    <string name="error_addon_requires">Ten dodatek wymaga dodatku aplikacji Google. Najpierw dodaj tamten.</string>
     <string name="error_wrong_base">Ta łatka dotyczy innej wersji systemu.</string>
     <string name="error_no_room">Brak wystarczającej ilości wolnego miejsca. Zwolnij trochę miejsca na komputerze i spróbuj ponownie.</string>
     <string name="error_no_room_disk">Dysk %1$s jest pełny. Aktualizacja wymaga %2$s więcej wolnego miejsca.</string>

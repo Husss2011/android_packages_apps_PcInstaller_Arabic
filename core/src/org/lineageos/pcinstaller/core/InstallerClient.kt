@@ -250,6 +250,7 @@ private fun Message.toPatch() = Patch(
 
 private fun Message.toAddon() = Addon(
     this["name"].orEmpty(), this["title"].orEmpty(), long("size"), isBundled = flag("bundled"),
+    requires = this["requires"].orEmpty(),
     version = this["version"].orEmpty(),
 )
 

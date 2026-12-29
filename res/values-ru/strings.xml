@@ -140,6 +140,7 @@
     <string name="addon_add">Добавить дополнение</string>
     <string name="addon_bundled">Встроено при установке</string>
     <string name="addon_remove_title">Удалить дополнение %1$s?</string>
+    <string name="addon_remove_dependents_body">Эти дополнения зависят от него и тоже будут удалены: %1$s. Затем перезагрузите компьютер, чтобы завершить.</string>
     <string name="usb_section">Обновление с USB-накопителя</string>
     <string name="package_update_title">Установить это обновление?</string>
     <string name="package_patch_title">Применить этот патч?</string>
@@ -181,6 +182,7 @@
     <string name="error_no_certificate">На этом компьютере отсутствует файл, нужный для проверки обновлений. Обновитесь один раз с USB-накопителя и попробуйте снова.</string>
     <string name="error_wrong_flavor">Это обновление предназначено для другой редакции (с сервисами Google или без них). Скачайте файл для вашей редакции.</string>
     <string name="error_addon_included">Это дополнение уже входит в дополнение с приложениями Google. Сначала удалите его, если нужно только это дополнение.</string>
+    <string name="error_addon_requires">Этому дополнению нужно дополнение с приложениями Google. Сначала добавьте его.</string>
     <string name="error_wrong_base">Этот патч предназначен для другой версии системы.</string>
     <string name="error_no_room">Недостаточно свободного места. Освободите место на компьютере и попробуйте снова.</string>
     <string name="error_no_room_disk">Диск %1$s заполнен. Для обновления нужно ещё %2$s свободного места.</string>

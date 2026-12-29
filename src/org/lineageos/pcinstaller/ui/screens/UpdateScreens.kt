@@ -105,6 +105,7 @@ import org.lineageos.pcinstaller.core.pickLanguage
 import java.util.Locale
 import org.lineageos.pcinstaller.core.SystemForm
 import org.lineageos.pcinstaller.core.Task
+import org.lineageos.pcinstaller.core.Updates
 import org.lineageos.pcui.scroll.desktopVerticalScroll
 /** Width of a card on the update home: two or three of them side by side on a large window. */
 private val HOME_CARD = 380.dp
@@ -144,11 +145,19 @@ fun UpdateHomeScreen(state: FlowState, busy: Boolean, actions: Actions) {
                 actions.removePatch, actions.cancelRemovePatch)
         }
         state.addonToRemove?.let {
-            ConfirmDialog(stringResource(R.string.addon_remove_title, it.title), stringResource(R.string.patch_remove_body),
+            ConfirmDialog(stringResource(R.string.addon_remove_title, it.title), buildRemoveAddonBody(state, it),
                 actions.removeAddon, actions.cancelRemoveAddon)
         }
         Gap()
     }
+}
+
+/** Removing an add-on takes the ones added over it (gemini goes with google-apps): the dialog names them. */
+@Composable
+private fun buildRemoveAddonBody(state: FlowState, addon: Addon): String {
+    val dependents = Updates.findDependents(state.addons, addon.name)
+    if (dependents.isEmpty()) return stringResource(R.string.patch_remove_body)
+    return stringResource(R.string.addon_remove_dependents_body, dependents.joinToString { it.title })
 }
 
 @Composable

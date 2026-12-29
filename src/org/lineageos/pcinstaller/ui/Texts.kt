@@ -67,6 +67,7 @@ object Texts {
         InstallError.BAD_KEY to R.string.error_bad_key,
         InstallError.WRONG_FLAVOR to R.string.error_wrong_flavor,
         InstallError.ADDON_INCLUDED to R.string.error_addon_included,
+        InstallError.ADDON_REQUIRES to R.string.error_addon_requires,
         InstallError.WRONG_BASE to R.string.error_wrong_base,
         InstallError.NO_ROOM to R.string.error_no_room,
         InstallError.IO to R.string.error_io_error,

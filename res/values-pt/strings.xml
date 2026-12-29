@@ -140,6 +140,7 @@
     <string name="addon_add">Adicionar um complemento</string>
     <string name="addon_bundled">Veio com a instalação</string>
     <string name="addon_remove_title">Remover o complemento %1$s?</string>
+    <string name="addon_remove_dependents_body">Estes add-ons precisam dele e também serão removidos: %1$s. Reinicie o computador depois para concluir.</string>
     <string name="usb_section">Atualizar por um pendrive</string>
     <string name="package_update_title">Instalar esta atualização?</string>
     <string name="package_patch_title">Aplicar esta correção?</string>
@@ -181,6 +182,7 @@
     <string name="error_no_certificate">Falta neste computador um arquivo necessário para verificar atualizações. Atualize uma vez por um pendrive e tente de novo.</string>
     <string name="error_wrong_flavor">Esta atualização é de outra edição (com ou sem serviços do Google). Baixe a da sua edição.</string>
     <string name="error_addon_included">Este add-on já faz parte do add-on de apps do Google. Remova esse primeiro se quiser só este.</string>
+    <string name="error_addon_requires">Este add-on precisa do add-on de apps do Google. Adicione esse primeiro.</string>
     <string name="error_wrong_base">Esta correção é para outra versão do sistema.</string>
     <string name="error_no_room">Não há espaço livre suficiente. Libere espaço no computador e tente de novo.</string>
     <string name="error_no_room_disk">O disco %1$s está cheio. A atualização precisa de mais %2$s livres nele.</string>

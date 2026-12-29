@@ -105,6 +105,15 @@ int build_optioned_entry(char *out, size_t cap, const char *text, const char *op
 void find_hand_options(const char *menu, const char *entry, const char *key, const char *known, char *options,
 		       size_t cap);
 
+/* "Restart to Windows" (README, "Restart to Windows"): a menu that shows Windows and can write grubenv tells the system
+ * which entry starts it, with androidboot.pc.windows=<key> on every LineageOS entry (Android reads it as
+ * ro.boot.pc.windows). The power menu offers the restart only then, and the restart is SET_NEXT_BOOT with that key. */
+#define WINDOWS_BOOT_ARG "androidboot.pc.windows"
+/* The id of the first entry of text (other systems' blocks) that starts Windows (--class windows); empty without one. */
+void find_windows_key(const char *text, char *out, size_t cap);
+/* options with WINDOWS_BOOT_ARG=key after them. 0, or -1 when cap is too small (options stay as they were). */
+int build_windows_options(char *options, size_t cap, const char *key);
+
 #define TWEAK_REMEMBER 1u /* lines that save the entry's id as the next default */
 #define TWEAK_TRIES 2u    /* an install's own entry (not a copy): the start check's count (TRIES_*) */
 

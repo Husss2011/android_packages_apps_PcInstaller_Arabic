@@ -5,6 +5,13 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+    <!-- RestartToWindowsActivity: only its dialog shows, over whatever was on the screen. -->
+    <style name="Theme.PcInstaller.Translucent" parent="@style/Theme.PcInstaller">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+    </style>
     <color name="window">#FFF6FBFA</color>
     <color name="icon_background">#FF2B1A4E</color>
     <color name="icon_foreground">#FFFFFFFF</color>

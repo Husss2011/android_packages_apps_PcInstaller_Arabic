@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
@@ -57,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.lineageos.pcinstaller.R
+import org.lineageos.pcui.scroll.desktopVerticalScroll
 
 private val PAGE_WIDTH = 840.dp
 /** Pages that lay their cards in a grid use the room a large window gives. */
@@ -127,7 +127,7 @@ private enum class ShellLayout {
 @Composable
 private fun StepRail(current: Int, modifier: Modifier = Modifier) {
     Surface(modifier, shape = CARD_SHAPE, color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.desktopVerticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Image(
                 painterResource(R.drawable.capybara_installer), null,
                 Modifier.size(72.dp).padding(bottom = 4.dp),
@@ -247,7 +247,7 @@ fun Page(
     ) {
         Column(Modifier.widthIn(max = maxWidth).fillMaxSize()) {
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                Modifier.weight(1f).fillMaxWidth().desktopVerticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(GAP),
             ) {
                 Header(icon, title, body)
@@ -321,7 +321,7 @@ fun HeroPage(
         contentAlignment = Alignment.Center,
     ) {
         val artSize = mapOf(true to 200.dp, false to 112.dp).getValue(maxHeight > 700.dp)
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().desktopVerticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
             Surface(Modifier.widthIn(max = HERO_WIDTH).fillMaxWidth(), shape = CARD_SHAPE, color = MaterialTheme.colorScheme.surface) {
                 Column(
                     Modifier.padding(horizontal = 32.dp, vertical = 32.dp),

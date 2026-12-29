@@ -24,7 +24,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material3.HorizontalDivider
@@ -63,6 +62,7 @@ import org.lineageos.pcinstaller.ui.MainButton
 import org.lineageos.pcinstaller.ui.PILL_SHAPE
 import org.lineageos.pcinstaller.ui.motionSpec
 import org.lineageos.pcinstaller.ui.rememberReducedMotion
+import org.lineageos.pcui.scroll.desktopVerticalScroll
 
 private val LAST_PAGE = TOUR_PAGES.lastIndex
 
@@ -150,7 +150,7 @@ private fun PageText(page: TourPage, index: Int, actions: TourActions, onSkip: (
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(modifier) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+            Modifier.fillMaxWidth().desktopVerticalScroll(rememberScrollState()).heightIn(min = maxHeight)
                 .padding(top = 8.dp, bottom = 8.dp, end = 4.dp),
             verticalArrangement = Arrangement.Center,
         ) {

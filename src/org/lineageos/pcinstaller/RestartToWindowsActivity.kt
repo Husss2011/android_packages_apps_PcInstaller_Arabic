@@ -18,7 +18,7 @@ import org.lineageos.pcinstaller.ui.RestartToWindowsStage
  * RESTART_TO_WINDOWS (README, "Restart to Windows"): the power menu's "Restart to Windows". The startup menu names its
  * Windows entry on the kernel command line (ro.boot.pc.windows, pc-installd grubcfg.h); after the person confirms, GRUB
  * is told to start that entry at the next start only (pc-installd's SET_NEXT_BOOT) and the computer restarts. The
- * starts after that one go back to the usual entry. Callers hold android.permission.REBOOT.
+ * starts after that one go back to the usual entry. Callers hold org.lineageos.pcinstaller.permission.RESTART_TO_WINDOWS.
  */
 class RestartToWindowsActivity : ComponentActivity() {
     private val stage = mutableStateOf<RestartToWindowsStage>(RestartToWindowsStage.Ask)

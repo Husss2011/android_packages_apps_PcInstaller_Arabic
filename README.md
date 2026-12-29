@@ -606,8 +606,9 @@ entry, reachable without opening System updates.
   the old build's pc-installd; the first start of the new build rewrites the running install's entry
   (`pc-installd --boot-done`), so the property is there from the second start on. Any startup menu change rebuilds too.
 - **The restart** (`RestartToWindowsActivity`): `startActivity(Intent("org.lineageos.pcinstaller.action.RESTART_TO_WINDOWS")
-  .setPackage("org.lineageos.pcinstaller"))`, for callers holding `android.permission.REBOOT` (SystemUI, Settings; in
-  HSUM start it as the current user). A translucent dialog asks "Restart to Windows?", then `SET_NEXT_BOOT
+  .setPackage("org.lineageos.pcinstaller"))`, for platform-signed callers that declare
+  `org.lineageos.pcinstaller.permission.RESTART_TO_WINDOWS` (`signature|privileged`; SystemUI does not hold `REBOOT`).
+  In HSUM start it as the current user (`startActivityAsUser(intent, UserHandle.CURRENT)`). A translucent dialog asks "Restart to Windows?", then `SET_NEXT_BOOT
   key=<ro.boot.pc.windows>` and `PowerManager.reboot`. Errors stay in the dialog (`no_env`, `bad_request` when the entry
   was hidden since the start, `daemon_unreachable`). Without the property the activity closes at once, so callers show
   the item only when `ro.boot.pc.windows` is not empty.

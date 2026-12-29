@@ -10,6 +10,12 @@
         android:name="org.lineageos.pcinstaller.permission.MANAGE_ADDONS"
         android:protectionLevel="signature|privileged" />
 
+    <!-- "Restart to Windows" from the power menu and Settings (RestartToWindowsActivity). Platform-signed callers only:
+         SystemUI does not hold REBOOT (its restarts go through the window manager). -->
+    <permission
+        android:name="org.lineageos.pcinstaller.permission.RESTART_TO_WINDOWS"
+        android:protectionLevel="signature|privileged" />
+
     <uses-permission android:name="android.permission.REBOOT" />
     <!-- "Check for updates": the online update list and the files it points to. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -76,12 +82,11 @@
             </intent-filter>
         </activity>
 
-        <!-- RESTART_TO_WINDOWS: the power menu's "Restart to Windows" (README, "Restart to Windows"). Callers that may
-             restart the computer only (SystemUI, Settings). -->
+        <!-- RESTART_TO_WINDOWS: the power menu's "Restart to Windows" (README, "Restart to Windows"). -->
         <activity
             android:name=".RestartToWindowsActivity"
             android:exported="true"
-            android:permission="android.permission.REBOOT"
+            android:permission="org.lineageos.pcinstaller.permission.RESTART_TO_WINDOWS"
             android:theme="@style/Theme.PcInstaller.Translucent"
             android:excludeFromRecents="true"
             android:taskAffinity="org.lineageos.pcinstaller.restart"

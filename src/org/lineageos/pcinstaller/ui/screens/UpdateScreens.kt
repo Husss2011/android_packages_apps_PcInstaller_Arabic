@@ -73,7 +73,6 @@ import androidx.compose.ui.unit.dp
 import org.lineageos.pcinstaller.R
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -106,6 +105,7 @@ import org.lineageos.pcinstaller.core.pickLanguage
 import java.util.Locale
 import org.lineageos.pcinstaller.core.SystemForm
 import org.lineageos.pcinstaller.core.Task
+import org.lineageos.pcui.scroll.desktopVerticalScroll
 /** Width of a card on the update home: two or three of them side by side on a large window. */
 private val HOME_CARD = 380.dp
 private val TILE_CELL = 320.dp
@@ -482,7 +482,7 @@ private fun ChangelogDialog(sections: List<ChangelogSection>, title: String, onC
         icon = { Icon(Icons.Rounded.NewReleases, null, tint = MaterialTheme.colorScheme.primary) },
         title = { Text(title) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(Modifier.desktopVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 sections.forEach { ChangelogSectionText(it) }
             }
         },

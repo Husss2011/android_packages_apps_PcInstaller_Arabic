@@ -24,3 +24,31 @@ on property:sys.boot_completed=1 && property:ro.boot.pc.tries=1
 
 on property:sys.boot_completed=1 && property:ro.boot.pc.tries=2
     start pc_boot_done
+
+# Firmware updates (README, "Firmware updates"): System updates > Firmware sets persist.sys.pc.firmware (off by
+# default). While it is 1, the ESP the running install starts from is mounted read-write on /mnt/vendor/pc-esp, where
+# fwupd writes UEFI capsules, and fwupd runs (vendor.fwupd, device/pc/pc_x86_64/firmware/fwupd-pc.rc, only in images
+# built with it); at 0 both go away. fwupd starts once the mount has run: at boot, and the first time the switch goes on.
+service pc_firmware_esp /system_ext/bin/pc-installd --mount-esp /mnt/vendor/pc-esp
+    user root
+    group root system
+    stdio_to_kmsg
+    disabled
+    oneshot
+
+service pc_firmware_esp_off /system_ext/bin/pc-installd --umount-esp /mnt/vendor/pc-esp
+    user root
+    group root system
+    stdio_to_kmsg
+    disabled
+    oneshot
+
+on property:sys.boot_completed=1 && property:persist.sys.pc.firmware=1
+    start pc_firmware_esp
+
+on property:init.svc.pc_firmware_esp=stopped && property:persist.sys.pc.firmware=1
+    start vendor.fwupd
+
+on property:persist.sys.pc.firmware=0
+    stop vendor.fwupd
+    start pc_firmware_esp_off

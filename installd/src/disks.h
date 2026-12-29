@@ -9,6 +9,10 @@ const struct partition *find_partition(const struct partition *parts, int count,
 /* A FAT ESP that mounted, never on the live drive nor on a disk written with an ISO image: the one on the target's disk,
  * else the one the firmware starts first (boot_rank), else one on an internal disk, else any other. */
 const struct partition *find_esp(const struct partition *parts, int count, const struct partition *target);
+/* The ESP firmware updates write UEFI capsules to (pc-installd --mount-esp): find_esp's choice for the running install's
+ * partition (running_part, e.g. nvme0n1p3), read without mounting any partition. -1 when there is none. */
+int find_running_esp(const struct sys_env *env, const struct sys_ops *ops, const char *running_part,
+		     struct partition *out);
 /* source: the live source's partition, or its whole disk; every partition on it is marked. */
 void apply_source_mark(struct partition *parts, int count, const char *source);
 /* Marks every disk with a live system (install-live.id) as the source: the fallback when the medium we booted from is

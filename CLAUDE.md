@@ -43,3 +43,6 @@
   `lineage/install-live.id`. Do not cache a failed look again.
 - Welcome tour (`src/.../tour/`, README "Welcome tour"): its components are off in the manifest and turned on only
   in the live session through `LauncherEntry.ALIASES`; its strings exist in all five `values*` folders.
+- Firmware updates (README "Firmware updates"): off by default (`persist.sys.pc.firmware`); the ESP is mounted only
+  by `pc-installd --mount-esp` while the switch is on (`pc-installd.rc`), never kept otherwise; every update goes
+  through the confirmation dialog and the battery check (`FirmwarePower`); the app downloads, fwupd checks signatures.

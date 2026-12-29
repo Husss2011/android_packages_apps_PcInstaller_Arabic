@@ -10,9 +10,13 @@
  *                                           font and the theme, on a panel PANEL_PX pixels on its short side
  *   pc-installd --boot-done                 the running install started completely: ends GRUB's count of its starts
  *                                           (the start check, grubcfg.h); init runs it (pc-installd.rc)
+ *   pc-installd --mount-esp DIR             firmware updates: mounts the ESP the running install starts from on DIR,
+ *                                           read-write, for fwupd's UEFI capsules; init runs it while the switch is on
+ *   pc-installd --umount-esp DIR            unmounts it again when the switch goes off (pc-installd.rc)
  */
 #define _GNU_SOURCE
 #include <errno.h>
+#include <limits.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,8 +27,10 @@
 #include <unistd.h>
 
 #include "bootfiles.h"
+#include "disks.h"
 #include "grubcfg.h"
 #include "menus.h"
+#include "plan.h"
 #include "proto.h"
 #include "server.h"
 #include "util.h"
@@ -248,6 +254,39 @@ static int run_boot_done(int argc, char **argv)
 	return is_ok ? 0 : 1;
 }
 
+/* ---- firmware updates: the ESP fwupd writes UEFI capsules to ---------------------------- */
+
+/* Read-write, and only while firmware updates are on: an earlier mount on dir (the switch turned on twice) goes first. */
+static int run_mount_esp(int argc, char **argv)
+{
+	(void)argc;
+	const char *dir = argv[2];
+	const struct sys_env *env = linux_sys_env();
+	const struct sys_ops *ops = linux_sys_ops();
+	struct running_install running;
+	struct partition esp;
+	char dev[PATH_MAX];
+	if (find_running_install(env, ops, &running) || find_running_esp(env, ops, running.part, &esp)) {
+		log_line("no ESP for firmware updates (the live system, or no ESP on this computer)");
+		return 1;
+	}
+	snprintf(dev, sizeof dev, "%s/%s", env->dev_dir, esp.name);
+	make_dirs(dir, 0700);
+	ops->umount(env, dir);
+	if (ops->mount(env, dev, dir, find_mount_type(esp.fs), 0)) {
+		log_line("the ESP %s did not mount on %s for firmware updates", esp.name, dir);
+		return 1;
+	}
+	log_line("the ESP %s is on %s for firmware updates", esp.name, dir);
+	return 0;
+}
+
+static int run_umount_esp(int argc, char **argv)
+{
+	(void)argc;
+	return linux_sys_ops()->umount(linux_sys_env(), argv[2]) ? 1 : 0;
+}
+
 static const struct {
 	const char *flag;
 	int min_args;
@@ -257,6 +296,8 @@ static const struct {
 	{ "--grub-entry", 5, print_grub_entry },
 	{ "--grub-menu", 4, print_grub_menu },
 	{ "--boot-done", 2, run_boot_done },
+	{ "--mount-esp", 3, run_mount_esp },
+	{ "--umount-esp", 3, run_umount_esp },
 };
 
 int main(int argc, char **argv)

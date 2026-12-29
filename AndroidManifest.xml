@@ -97,6 +97,19 @@
             </intent-filter>
         </activity>
 
+        <!-- System updates > Firmware (README, "Firmware updates"): opened from the Firmware card only. -->
+        <activity
+            android:name=".FirmwareActivity"
+            android:label="@string/firmware_name"
+            android:exported="false"
+            android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode">
+            <layout
+                android:defaultWidth="1040dp"
+                android:defaultHeight="720dp"
+                android:minWidth="480dp"
+                android:minHeight="360dp" />
+        </activity>
+
         <!-- call(content://org.lineageos.pcinstaller.addons, "status", name): edition and add-on state. -->
         <provider
             android:name=".AddonStatusProvider"

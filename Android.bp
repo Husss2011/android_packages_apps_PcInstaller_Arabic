@@ -50,6 +50,8 @@ android_app {
         "androidx.compose.material_material-icons-core",
         "androidx.compose.material_material-icons-extended",
         "kotlinx_coroutines_android",
+        // System updates > Firmware: the Java client of fwupd's binder interface (external/fwupd, Android.bp).
+        "org.freedesktop.fwupd-V1-java",
     ],
     optimize: {
         optimize: true,

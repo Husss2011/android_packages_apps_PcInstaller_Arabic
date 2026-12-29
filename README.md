@@ -614,6 +614,30 @@ entry, reachable without opening System updates.
   the item only when `ro.boot.pc.windows` is not empty.
 - Several Windows entries (two disks): the first one in menu order. The others stay on the startup menu page.
 
+### Firmware updates
+
+System updates > **Firmware** (`FirmwareActivity`, opened from the Firmware card of the updates page) updates the
+firmware of the computer and its devices with upstream fwupd's binder daemon, which the device tree builds into vendor
+(device README, "Firmware updates"). The card shows only when `/vendor/bin/fwupd-binder` exists.
+
+- **Off by default.** The page's switch sets `persist.sys.pc.firmware`. `pc-installd.rc` then runs
+  `pc-installd --mount-esp /mnt/vendor/pc-esp`, which mounts the ESP the running install starts from read-write
+  (`find_running_esp` in `disks.c`: `find_esp`'s choice for the running install's partition, found from the partition
+  tables and `BootCurrent`/`BootOrder` without mounting any other partition; nothing in the live session), and starts
+  `vendor.fwupd` once that ran. Turning the switch off stops the daemon and runs `pc-installd --umount-esp`.
+- **The page** (`FirmwareScreen.kt`, `FirmwareViewModel`, `FirmwareRepository`; pure parts in `core/.../Firmware.kt`):
+  the devices fwupd can update (updates first, the most urgent first), "Check for updates" (the app downloads the LVFS
+  metadata and its signature from the `lvfs` remote's addresses and hands both to `updateMetadata`), and the history
+  of installed updates. The app talks to `org.freedesktop.fwupd.IFwupd/default` through the Java stubs of
+  `external/fwupd`'s `aidl_interface` (`org.freedesktop.fwupd-V1-java`); fwupd accepts the system uid of any user
+  (fork commit "binder: also authorize the Android system uid").
+- **Every update asks first**: a dialog with the download size, the release notes and what happens after it (the
+  computer restarts, keep the device connected, ...). Before it, the battery check (`FirmwarePower`): on battery an
+  update that restarts the computer or that the device marks as needing power asks for the charger, and any other
+  waits below 30%. Then the app downloads the cabinet file (https only, 512 MiB at most) and calls `install` with it;
+  fwupd checks it against the signed metadata. Progress and the device's requests ("unplug and plug it back") come
+  through an `IFwupdEventListener`. An update that finishes at the next start offers "Restart now".
+
 ### Developer mode: test patches signed with your own key
 
 For contributors who build a fix and want to try it on their own hardware before sending it (#582). Off by default.
@@ -717,6 +741,8 @@ time. In Soong: `PcInstallerCoreTests` (`java_test_host`, `atest`-able).
 - local manifest: `<project path="packages/apps/PcInstaller" name="android_packages_apps_PcInstaller" remote="pc" revision="lineage-24.0" />`
 - `device.mk`: `PRODUCT_PACKAGES += PcInstaller pc-installd`
 - `BoardConfig.mk`: `SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += packages/apps/PcInstaller/installd/sepolicy/private`
+- Firmware updates: `external/fwupd` in the local manifest (the app links `org.freedesktop.fwupd-V1-java`); the daemon,
+  its init script and VINTF fragments come from the device tree (`firmware/`)
 - `pc-installd` links BoringSSL's `libcrypto` (OpenSSL's `-lcrypto` on the host) and loads the platform's
   `libzstd.so` with `dlopen`: external/zstd's `Android.bp` does not make the library visible to this package
 - the device tree's `iso/build_iso.py` puts `grubx64.efi`, `shimx64.efi`, `mmx64.efi`,

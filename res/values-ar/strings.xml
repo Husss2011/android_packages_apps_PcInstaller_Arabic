@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- English fallback. The installer speaks Brazilian Portuguese first (values-pt). -->
 <resources>
     <string name="app_name">تثبيت LineageOS</string>
     <string name="updates_name">تحديثات النظام</string>
@@ -305,7 +304,6 @@
     <string name="loaders_failed">تعذّر إعادة تثبيت قائمة بدء التشغيل. تُركت كما كانت. حاول مرة أخرى.</string>
     <string name="error_no_loaders">لم تُحفظ أي قائمة بدء تشغيل بعد. ثبّت التحديث التالي أولاً.</string>
 
-    <!-- The previous system started in place of an update (StartCheck). -->
     <string name="start_check_channel">بدء التشغيل</string>
     <string name="start_check_title">لم يبدأ التحديث</string>
     <string name="start_check_body">تم تشغيل النظام السابق. يمكنك إعادة التشغيل ومحاولة التحديث مرة أخرى، أو الإبقاء على هذا النظام.</string>
@@ -429,7 +427,6 @@
     <string name="stage_addon">تطبيقات Google</string>
     <string name="downloading_google_apps_title">جارٍ تنزيل تطبيقات Google…</string>
     <string name="done_google_apps_missing">لم تُضف تطبيقات Google. أضفها عند التشغيل الأول أو في تحديثات النظام.</string>
-    <!-- Welcome tour of the live session (tour/). Names in <b> are what the person sees on screen. -->
     <string name="tour_name">جولة ترحيبية</string>
     <string name="tour_next">التالي</string>
     <string name="tour_start">بدء الجولة</string>

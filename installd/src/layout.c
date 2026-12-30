@@ -69,3 +69,57 @@ int remove_staged_update(const char *dir)
 }
 
 int remove_patches(const char *dir) { return remove_tree(build_in(dir, PATCHES_DIR, "")); }
+
+static int is_staged(const char *dir)
+{
+	return exists(build_in(dir, SYSTEM_NEW_IMAGE, "")) || exists(build_in(dir, SYSTEM_NEW_DIR, ""));
+}
+
+static int is_old_system_free(const char *dir, const struct previous_keep *keep)
+{
+	(void)dir;
+	(void)keep;
+	return 1;
+}
+
+static int is_old_kernel_free(const char *dir, const struct previous_keep *keep)
+{
+	return !keep->kernel_patched && !is_staged(dir);
+}
+
+static int is_old_initrd_free(const char *dir, const struct previous_keep *keep)
+{
+	return !keep->initrd_patched && !is_staged(dir);
+}
+
+static const struct {
+	const char *name;
+	int (*is_free)(const char *dir, const struct previous_keep *keep);
+} PREVIOUS_REMOVABLE[PREVIOUS_FILES_MAX] = {
+	{ "system.old.img", is_old_system_free },
+	{ "system.old", is_old_system_free },
+	{ KERNEL_OLD, is_old_kernel_free },
+	{ INITRD_OLD, is_old_initrd_free },
+};
+
+int find_previous_files(const char *dir, const struct previous_keep *keep, const char *out[PREVIOUS_FILES_MAX])
+{
+	int count = 0;
+	if (keep->is_previous)
+		return 0;
+	for (int i = 0; i < PREVIOUS_FILES_MAX; i++)
+		if (exists(build_in(dir, PREVIOUS_REMOVABLE[i].name, "")) && PREVIOUS_REMOVABLE[i].is_free(dir, keep))
+			out[count++] = PREVIOUS_REMOVABLE[i].name;
+	return count;
+}
+
+unsigned long long measure_previous_files(const char *dir, const char *const *names, int count)
+{
+	unsigned long long total = 0;
+	for (int i = 0; i < count; i++) {
+		struct stat st;
+		const char *path = build_in(dir, names[i], "");
+		total += lstat(path, &st) ? 0 : S_ISDIR(st.st_mode) ? measure_tree(path) : (unsigned long long)st.st_size;
+	}
+	return total;
+}

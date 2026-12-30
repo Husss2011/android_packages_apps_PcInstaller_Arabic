@@ -214,4 +214,36 @@ class InstallerFlowTest {
         val failed = InstallerFlow.reduce(FlowState(), FlowEvent.InstallFailed(InstallError.NO_ROOM, room))
         assertEquals(false, InstallerFlow.reduce(failed, FlowEvent.DropPreviousAsked).isConfirmingDropPrevious)
     }
+
+    @Test
+    fun theUpdateHomeOffersToRemovePreviousSystemsThatTakeSpace() {
+        val running = RunningInstall("sda3", "lineage", SystemForm.IMAGE, "24.0")
+        val home = InstallerFlow.reduce(FlowState(),
+            FlowEvent.Loaded(source.copy(live = false, installed = running), emptyList(), previousBytes = 5 * gib))
+        assertEquals(5 * gib, home.previousBytes)
+        val asked = InstallerFlow.reduce(home, FlowEvent.PreviousCleanAsked)
+        assertEquals(true, asked.isConfirmingPreviousClean)
+        assertEquals(false, InstallerFlow.reduce(asked, FlowEvent.PreviousCleanCancelled).isConfirmingPreviousClean)
+        val cleaned = InstallerFlow.reduce(asked, FlowEvent.PreviousCleaned(5 * gib))
+        assertEquals(false, cleaned.isConfirmingPreviousClean)
+        assertEquals(0L, cleaned.previousBytes)
+        assertEquals(5 * gib, cleaned.previousFreed)
+        assertNull(cleaned.error)
+    }
+
+    @Test
+    fun nothingIsAskedWithoutPreviousSystems() {
+        val asked = InstallerFlow.reduce(FlowState(), FlowEvent.PreviousCleanAsked)
+        assertEquals(false, asked.isConfirmingPreviousClean)
+    }
+
+    @Test
+    fun aFailedCleanKeepsTheSpaceAndShowsWhy() {
+        val home = FlowState(previousBytes = 5 * gib, isConfirmingPreviousClean = true)
+        val failed = InstallerFlow.reduce(home, FlowEvent.PreviousCleanFailed(InstallError.PREVIOUS_RUNNING))
+        assertEquals(false, failed.isConfirmingPreviousClean)
+        assertEquals(5 * gib, failed.previousBytes)
+        assertEquals(InstallError.PREVIOUS_RUNNING, failed.error)
+        assertNull(failed.previousFreed)
+    }
 }

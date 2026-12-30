@@ -70,8 +70,11 @@ class InstallerClient(private val transport: Transport) {
     fun reinstallLoaders(): DaemonResult<LoadersResult> =
         request("REINSTALL_LOADERS") { lines -> LoadersResult.fromWire(lines.single("OK")["loaders"]) }
 
-    /** Deletes the previous system to make room for an update. */
-    fun dropPrevious(): DaemonResult<Unit> = request("DROP_PREVIOUS") { }
+    /** Deletes the previous systems (the one before the last update, and the kernel it starts with); the bytes freed. */
+    fun dropPrevious(): DaemonResult<Long> = request("DROP_PREVIOUS") { lines -> lines.single("OK").long("freed") }
+
+    /** What [dropPrevious] would free now; 0 when there is nothing or while the previous system is the one running. */
+    fun previousBytes(): DaemonResult<Long> = request("PREVIOUS") { lines -> lines.single("OK").long("bytes") }
 
     fun patches(): DaemonResult<List<Patch>> =
         request("PATCHES") { lines -> lines.filter { it.word == "PATCH" }.map { it.toPatch() } }

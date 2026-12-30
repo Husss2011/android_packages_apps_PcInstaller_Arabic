@@ -30,4 +30,19 @@ int restore_old_file(const char *dir, const char *name, const char *old_name);
 /* An update waiting for the next boot (system.new*, update-locale) and what a cut-off write left
  * (*.tmp). */
 int remove_staged_update(const char *dir);
+
+/* "Remove previous systems" (DROP_PREVIOUS): what the running install may drop to free space. */
+struct previous_keep {
+	int is_previous;    /* the running system is the previous one (pc.previous=1: pc-init started system.old) */
+	int kernel_patched; /* a patch replaced the kernel: kernel.old is the one REMOVE_PATCH puts back */
+	int initrd_patched; /* the same for initrd.old.img */
+};
+#define PREVIOUS_FILES_MAX 4
+/* The names in dir that hold only the previous system: system.old.img or system.old/, and kernel.old and
+ * initrd.old.img it starts with. Nothing while the previous system runs; the kernel and initrd stay while an update
+ * is staged (the next start makes this system the previous one, started with them) or while a patch holds them.
+ * Never the system, the data, a staged update, patches, add-ons or the kept loaders. Returns the count. */
+int find_previous_files(const char *dir, const struct previous_keep *keep, const char *out[PREVIOUS_FILES_MAX]);
+/* Bytes the names in dir hold (directories walked, hardlinks once). */
+unsigned long long measure_previous_files(const char *dir, const char *const *names, int count);
 int remove_patches(const char *dir);

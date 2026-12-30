@@ -191,6 +191,14 @@
     <string name="no_room_drop_title">Apagar o sistema anterior?</string>
     <string name="no_room_drop_body">Ele deixa de aparecer no menu de inicialização. Em seguida, a atualização recomeça.</string>
     <string name="no_room_drop_confirm">Apagar</string>
+    <string name="previous_section">Liberar espaço</string>
+    <string name="previous_hint">Os sistemas anteriores ocupam %1$s. Você pode removê-los para liberar espaço.</string>
+    <string name="previous_remove">Remover sistemas anteriores</string>
+    <string name="previous_remove_title">Remover os sistemas anteriores?</string>
+    <string name="previous_remove_body">Isso libera %1$s. O menu de inicialização deixa de oferecer o sistema anterior.</string>
+    <string name="previous_remove_confirm">Remover</string>
+    <string name="previous_freed">%1$s liberados.</string>
+    <string name="error_previous_running">O sistema anterior está em uso. Reinicie no sistema atual e tente de novo.</string>
     <string name="error_file_unreadable">Não foi possível abrir o arquivo. Escolha-o de novo.</string>
     <string name="check_for_updates">Procurar atualizações</string>
     <string name="up_to_date">Seu sistema está atualizado.</string>

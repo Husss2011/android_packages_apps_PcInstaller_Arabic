@@ -330,6 +330,8 @@ enum class InstallError(val code: String) {
     NO_LOADERS("no_loaders"),
     NOT_INSTALLED("not_installed"),
     RUNNING_SYSTEM("running_system"),
+    /** DROP_PREVIOUS while the previous system is the one running (pc.previous=1). */
+    PREVIOUS_RUNNING("previous_running"),
     NO_UPDATE_SOURCE("no_update_source"),
     NO_MENU("no_menu"),
     /** SET_NEXT_BOOT: a menu sits where GRUB cannot write grubenv, or its GRUB has no save_env. */

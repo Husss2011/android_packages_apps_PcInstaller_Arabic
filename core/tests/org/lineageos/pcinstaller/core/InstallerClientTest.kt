@@ -194,8 +194,20 @@ class InstallerClientTest {
 
     @Test
     fun dropsThePreviousSystem() {
-        val t = ScriptedTransport(mapOf("DROP_PREVIOUS" to listOf("OK")))
-        assertEquals(DaemonResult.Ok(Unit), InstallerClient(t).dropPrevious())
+        val t = ScriptedTransport(mapOf("DROP_PREVIOUS" to listOf("OK freed=5000")))
+        assertEquals(DaemonResult.Ok(5000L), InstallerClient(t).dropPrevious())
         assertEquals("DROP_PREVIOUS\n", t.sent.single())
+    }
+
+    @Test
+    fun readsWhatRemovingThePreviousSystemsFrees() {
+        val t = ScriptedTransport(mapOf("PREVIOUS" to listOf("OK bytes=7000 running_previous=0")))
+        assertEquals(DaemonResult.Ok(7000L), InstallerClient(t).previousBytes())
+        assertEquals("PREVIOUS\n", t.sent.single())
+    }
+
+    @Test
+    fun theRunningPreviousSystemIsNotRemoved() {
+        assertEquals(InstallError.PREVIOUS_RUNNING, InstallError.fromCode("previous_running"))
     }
 }

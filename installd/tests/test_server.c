@@ -305,6 +305,19 @@ static void setup_installed(void)
 	server_init(&server, &fake_env, &FAKE_OPS);
 }
 
+/* The install's entry in the ESP's menu (entries/<id>.cfg), or "" when there is none. */
+static const char *read_menu_entry(void)
+{
+	static char text[16384];
+	text[0] = 0;
+	FILE *f = fopen(fake_path("mnt-sda1/EFI/LineageOS/entries/aaaa.cfg"), "r");
+	if (!f)
+		return text;
+	text[fread(text, 1, sizeof text - 1, f)] = 0;
+	fclose(f);
+	return text;
+}
+
 static void an_installed_system_says_which_install_it_is(void)
 {
 	setup_installed();
@@ -338,6 +351,48 @@ static void dropping_the_previous_system_needs_a_running_install(void)
 {
 	setup_machine();
 	CHECK_STR(send("DROP_PREVIOUS\n"), "ERR code=not_installed\n");
+	CHECK_STR(send("PREVIOUS\n"), "ERR code=not_installed\n");
+	fake_teardown();
+}
+
+/* An update leaves the previous system and the kernel it starts with: removing them frees their space and takes the
+ * "previous system" entry out of the menu; the system, its data and its id stay. */
+static void removing_previous_systems_frees_their_space(void)
+{
+	setup_installed();
+	CHECK_STR(send("FIND_UPDATE\n"), "OK\n");
+	CHECK_STR(send("INSTALL part=sda3 folder=lineage system=image data=keep\n"), "OK\n");
+	fake_sh("cd mnt-sda3/%s && printf OLDSYS > system.old.img && printf KO > kernel.old && printf IOLD > initrd.old.img",
+		"lineage");
+	CHECK(strstr(read_menu_entry(), "previous system") != NULL);
+	CHECK_STR(send("PREVIOUS\n"), "OK bytes=12 running_previous=0\n");
+	CHECK_STR(send("DROP_PREVIOUS\n"), "OK freed=12\n");
+	struct stat st;
+	CHECK(stat(fake_path("mnt-sda3/lineage/system.old.img"), &st));
+	CHECK(stat(fake_path("mnt-sda3/lineage/kernel.old"), &st));
+	CHECK(stat(fake_path("mnt-sda3/lineage/initrd.old.img"), &st));
+	CHECK(!stat(fake_path("mnt-sda3/lineage/system.img"), &st));
+	CHECK(!stat(fake_path("mnt-sda3/lineage/kernel"), &st));
+	CHECK(!stat(fake_path("mnt-sda3/lineage/initrd.img"), &st));
+	CHECK(!stat(fake_path("mnt-sda3/lineage/userdata"), &st));
+	CHECK(!stat(fake_path("mnt-sda3/lineage/install-aaaa.id"), &st));
+	CHECK(strstr(read_menu_entry(), "LineageOS") != NULL);
+	CHECK(strstr(read_menu_entry(), "previous system") == NULL);
+	CHECK_STR(send("PREVIOUS\n"), "OK bytes=0 running_previous=0\n");
+	fake_teardown();
+}
+
+/* pc.previous=1: pc-init started system.old, which is the running system then. */
+static void the_running_previous_system_is_never_removed(void)
+{
+	setup_installed();
+	fake_write("cmdline", "pc.src=lineage pc.id=aaaa pc.previous=1 quiet\n");
+	fake_sh("printf OLDSYS > %s", "mnt-sda3/lineage/system.old.img");
+	server_init(&server, &fake_env, &FAKE_OPS);
+	CHECK_STR(send("PREVIOUS\n"), "OK bytes=0 running_previous=1\n");
+	CHECK_STR(send("DROP_PREVIOUS\n"), "ERR code=previous_running\n");
+	struct stat st;
+	CHECK(!stat(fake_path("mnt-sda3/lineage/system.old.img"), &st));
 	fake_teardown();
 }
 
@@ -363,7 +418,9 @@ int main(void)
 	RUN(an_installed_system_says_which_install_it_is);
 	RUN(an_installed_system_updates_from_a_usb_drive);
 	RUN(the_running_install_cannot_be_removed);
-RUN(dropping_the_previous_system_needs_a_running_install);
+	RUN(dropping_the_previous_system_needs_a_running_install);
+	RUN(removing_previous_systems_frees_their_space);
+	RUN(the_running_previous_system_is_never_removed);
 	RUN(without_a_usb_drive_there_is_no_update);
 	RUN(info_tells_the_firmware_and_the_source);
 	RUN(info_tells_whether_shim_trusts_the_key);

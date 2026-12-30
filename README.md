@@ -135,7 +135,9 @@ the device tree only adds both to `PRODUCT_PACKAGES`.
       sends nothing for 20 s, the app drops it and asks the original url again, so SourceForge picks another
       mirror, resuming with `Range`. After three such switches it keeps the mirror it gets.
     - **Cancel** stops the download and keeps the partial file for the next "Download".
-  - **Install from a file:** "Choose the update file" opens the system file picker; pick the
+  - **Install from a file:** "Choose the update file" opens the system file picker (every file type: a `.tar` a
+    browser saved as `application/octet-stream` is offered too, and pc-installd tells the file by its first bytes;
+    the picker has a Cancel button from the device's DocumentsUI overlay, #606/#709); pick the
     `lineage-pc-update-*.tar` downloaded from SourceForge. The app shows its version, the installed system,
     the edition (with Google services, microG, or without) and its size, or a plain message when it is for
     another edition or the file is damaged or not signed by this build's key. "Install update" shows the
@@ -143,6 +145,13 @@ the device tree only adds both to `PRODUCT_PACKAGES`.
   - **Patches:** the applied patches (name, description, version), each with "Remove" (after a confirmation;
     restart to finish). "Apply a patch" picks a `lineage-pc-patch-*.tar` the same way; a patch made for
     another build is refused with "This patch is for another version of the system."
+  - **Free up space (#709):** shown when the install keeps previous systems. It names what they take (`PREVIOUS`) and
+    "Remove previous systems" deletes them after a confirmation (`DROP_PREVIOUS`): `system.old.img` or `system.old/`,
+    plus `kernel.old` and `initrd.old.img` unless an update is staged (the next start makes the current system the
+    previous one, started with them) or a patch replaced them (`REMOVE_PATCH` puts them back). Never the running
+    system, the data, a staged update, patches, add-ons or the loaders; refused while the previous system is the one
+    running (`previous_running`). Every menu gets the install's entry again, so "previous system" leaves it (it
+    stays, for after the restart, while an update is staged).
   - **Update from a USB drive:** plug in a newer live USB drive, the app finds it, shows the installed and the
     new version, and updates the running install in place (data kept).
   - **Startup menu:** "Manage the startup menu" opens a page with every entry of the GRUB menu: each LineageOS
@@ -501,6 +510,8 @@ data lines, then `OK` or `ERR code=<error>`.
 | `PACKAGE_INFO` (+fd) | none: `OK type= version= name= description= flavor= build= current_build= current_flavor= kernel= initrd= system= overlay= size= developer=` | installed system: reads an update or patch file; the app also refuses an update of another flavor and a patch whose `build` is not `current_build` |
 | `APPLY_PACKAGE locale=` (+fd [+fd]) | `PROGRESS step= percent=`, then `OK reboot=1 [loaders=]` | stages the update (next boot) or applies the patch; `loaders` only when the package carried the `bootloader` member; a second descriptor with an update is the add-on that goes in with it (below) |
 | `PATCHES` | `PATCH name= version= description= kernel= initrd= developer=` | the applied patches, in name order; `developer=1`: applied with the developer mode's key (see "Developer mode") |
+| `PREVIOUS` | none: `OK bytes= running_previous=0/1` | installed system: what `DROP_PREVIOUS` would free now; `bytes=0` while the previous system is the one running (`running_previous=1`) |
+| `DROP_PREVIOUS` | none: `OK freed=<bytes>` | deletes the previous systems (see "Free up space") and rewrites the install's entry in every menu; `previous_running` while the previous system runs |
 | `REMOVE_PATCH name=` | none: `OK reboot=1` | deletes the patch (it stops at the next boot) and puts back `kernel.old`/`initrd.old.img` when it replaced them and no other patch did; `bad_request` for an unknown name |
 | `DEVELOPER_MODE` | none: `OK enabled=0/1 fingerprint=` | installed system: whether patches signed with the person's own key are accepted, and the sha256 of that public key (empty when off) |
 | `SET_DEVELOPER_KEY` (+fd) | none: `OK fingerprint=` | turns developer mode on (or changes the key) with the public key behind the descriptor: DER SubjectPublicKeyInfo or certificate, RSA of 2048 to 8192 bits, at most 16 KiB (`bad_key` otherwise); the app turns PEM into DER first |
@@ -555,8 +566,9 @@ decompressed, kernel, initrd). `APPLY_PACKAGE` checks the room first (`no_room`)
 `prepare`, `kernel`, `system`, `boot`, `finish`. The room is the free space of the partition that holds the
 install folder, not Android's `/data`. On `no_room` a `ROOM disk=<partition> free=<bytes> need=<bytes>
 old=<bytes>` line comes before the `ERR`: the app names the disk and how much is missing, and when `old` (the
-previous system, `system.old.img` or `system.old/`) covers the gap it offers `DROP_PREVIOUS`, which deletes it,
-refreshes the boot menus and answers `OK`; the app then sends the same file again.
+previous system, `system.old.img` or `system.old/`) covers the gap it offers `DROP_PREVIOUS`, which deletes it
+(with the kernel and initrd kept for it, as "Free up space" does), refreshes the boot menus and answers
+`OK freed=<bytes>`; the app then sends the same file again.
 
 Loaders kept: when a package carries the `bootloader` member, `APPLY_PACKAGE` also keeps it in `<install>/boot/`
 (only the latest copy). `LOADERS` answers `OK loaders_kept=0|1`; the update screen enables "Reinstall startup
@@ -687,7 +699,7 @@ the signature is `openssl dgst -sha256 -sign developer.key -out manifest.sig man
 `no_boot_room`, `fs_unsupported`, `bitlocker`, `encrypted`, `lvm`, `raid`, `fs_images_only`, `file_too_large`,
 `no_space`, `data_too_small`, `data_exists`, `no_data_to_keep`, `mount_failed` (ntfs, exfat and bitlocker: the Windows
 hint), `mount_failed_generic` (any other file system), `copy_failed`, `data_failed`,
-`esp_failed`, `esp_full` (the ESP has no room for the loaders), `efi_failed`, `boot_failed`, `menu_failed`, `no_loaders`, `io_error`, `not_installed`, `running_system`,
+`esp_failed`, `esp_full` (the ESP has no room for the loaders), `efi_failed`, `boot_failed`, `menu_failed`, `no_loaders`, `io_error`, `not_installed`, `running_system`, `previous_running`,
 `no_update_source`, `no_menu`, and for the package commands `bad_package`, `bad_signature`, `no_certificate`, `bad_key` (developer mode),
 `wrong_flavor`, `wrong_base`, `no_room`, `io`, and for add-ons `addon_included`, `addon_requires` and `addon_not_found` (`INSTALL addon=` without a
 descriptor and no such zip on the USB drive). The app adds `google_apps_offline` and `google_apps_missing` (the
@@ -730,7 +742,7 @@ as usual.
 ## Tests
 
 ```sh
-make -C installd test          # 138 C tests (fake sysfs/dev/efivars machine) + socket and cmdline tests (Python)
+make -C installd test          # 169 C tests (fake sysfs/dev/efivars machine) + socket and cmdline tests (Python)
 core/run_tests.sh              # 44 JUnit tests of the app core, with external/kotlinc and JUnit from prebuilts
 python3 -m unittest discover -s tests   # UI strings: every language has the same keys, placeholders, no em dash
 tools/typecheck.sh             # compiles core + Compose UI against the prebuilts (needs a previous build's out/)

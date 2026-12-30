@@ -30,6 +30,8 @@
   install's entry with this build's VARIANTS (`run_refresh_entry`; the update wrote it with the old build's), two failed starts boot
   `lineage-<id>-more>lineage-<id>-previous`. `grubenv` is edited only through `grubenv.c` (in place, never removed
   while counts are in it); only menus with `can_remember` count; `sleep` only with `GRUB_CAP_SLEEP`.
+- Previous systems (#709, README "Free up space"): `DROP_PREVIOUS` deletes only what `find_previous_files` (`layout.c`)
+  lists, never while `pc.previous=1` (pc-init started `system.old`), and rewrites the install's entry so "previous system" goes.
 - Kept loaders: the last `bootloader` member stays in `<install>/boot/` (`keep_boot_bundle`); `REINSTALL_LOADERS` reapplies it through `refresh_bootloader`, never another way.
 - GRUB for BIOS next to UEFI (#237, README): a UEFI install adds it only through `BIOS_NEXT_TO_UEFI_RULES`
   (`install.c`); it never fails the install and never touches another system's boot code or a used gap.

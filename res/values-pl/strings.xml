@@ -144,6 +144,14 @@
     <string name="no_room_drop_title">Usunąć poprzedni system?</string>
     <string name="no_room_drop_body">Nie będzie już wyświetlany w menu rozruchowym. Następnie aktualizacja rozpocznie się ponownie.</string>
     <string name="no_room_drop_confirm">Usuń</string>
+    <string name="previous_section">Zwolnij miejsce</string>
+    <string name="previous_hint">Poprzednie systemy zajmują %1$s. Możesz je usunąć, aby zwolnić miejsce.</string>
+    <string name="previous_remove">Usuń poprzednie systemy</string>
+    <string name="previous_remove_title">Usunąć poprzednie systemy?</string>
+    <string name="previous_remove_body">Zwolni to %1$s. Menu rozruchowe nie będzie już oferować poprzedniego systemu.</string>
+    <string name="previous_remove_confirm">Usuń</string>
+    <string name="previous_freed">Zwolniono %1$s.</string>
+    <string name="error_previous_running">Działa poprzedni system. Uruchom bieżący system i spróbuj ponownie.</string>
     <string name="error_file_unreadable">Nie udało się otworzyć pliku. Wybierz go ponownie.</string>
     <string name="check_for_updates">Sprawdź dostępność aktualizacji</string>
     <string name="up_to_date">Twój system jest aktualny.</string>

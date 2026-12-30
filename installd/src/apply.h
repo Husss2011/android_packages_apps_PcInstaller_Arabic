@@ -63,9 +63,14 @@ int run_save_developer_key(const struct apply_job *job, const unsigned char *der
  * io, menu_failed. */
 int run_remove_developer_key(const struct apply_job *job, int *removed, const char **error);
 
-/* Deletes the previous system (system.old.img or system.old/) to make room, and refreshes the boot menus.
- * Errors: not_installed, mount_failed, io, menu_failed. */
-int run_drop_previous(const struct apply_job *job, const char **error);
+/* "Remove previous systems": deletes what only the previous system uses (layout.h find_previous_files: system.old.img
+ * or system.old/, and kernel.old and initrd.old.img when nothing else needs them), then rewrites this install's entry
+ * in every menu, so "previous system" leaves it. *freed: the bytes deleted. Errors: previous_running (pc.previous=1:
+ * the running system is the previous one), not_installed, mount_failed, io, menu_failed. */
+int run_drop_previous(const struct apply_job *job, unsigned long long *freed, const char **error);
+/* The bytes run_drop_previous would free now (0 while the previous system runs); -1 when the install cannot be
+ * mounted. */
+int measure_previous(const struct apply_job *job, unsigned long long *bytes);
 
 /* Writes this install's entry again in every menu, with the variants of the running pc-installd (grubcfg.c VARIANTS).
  * Errors: not_installed, mount_failed, menu_failed. */

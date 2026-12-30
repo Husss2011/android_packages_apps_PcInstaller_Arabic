@@ -48,6 +48,10 @@ data class FlowState(
     /** An update that did not fit: where, and by how much. */
     val room: RoomShortage? = null,
     val isConfirmingDropPrevious: Boolean = false,
+    /** Update home: what "Remove previous systems" frees (0 hides it), its confirmation, and what the last removal freed. */
+    val previousBytes: Long = 0,
+    val isConfirmingPreviousClean: Boolean = false,
+    val previousFreed: Long? = null,
     /** Set once the key is queued: MokManager asks for it on the next start. */
     val keyPassword: String? = null,
     val keyError: InstallError? = null,
@@ -146,6 +150,7 @@ sealed interface FlowEvent {
         val addons: List<Addon> = emptyList(),
         val isLoadersKept: Boolean = false,
         val developerMode: DeveloperMode? = null,
+        val previousBytes: Long = 0,
     ) : FlowEvent
     data class LoadFailed(val error: InstallError) : FlowEvent
     data class PartitionChosen(val partition: Partition, val state: InstallState) : FlowEvent
@@ -170,6 +175,10 @@ sealed interface FlowEvent {
     data object DropPreviousAsked : FlowEvent
     data object DropPreviousCancelled : FlowEvent
     data object DropPreviousStarted : FlowEvent
+    data object PreviousCleanAsked : FlowEvent
+    data object PreviousCleanCancelled : FlowEvent
+    data class PreviousCleaned(val freed: Long) : FlowEvent
+    data class PreviousCleanFailed(val error: InstallError) : FlowEvent
     data object Back : FlowEvent
     data class KeyQueued(val password: String) : FlowEvent
     data class KeyFailed(val error: InstallError) : FlowEvent
@@ -292,6 +301,10 @@ object InstallerFlow {
         FlowEvent.DropPreviousAsked -> s.copy(isConfirmingDropPrevious = s.room?.isFixedByDroppingPrevious == true)
         FlowEvent.DropPreviousCancelled -> s.copy(isConfirmingDropPrevious = false)
         FlowEvent.DropPreviousStarted -> onDropPreviousStarted(s)
+        FlowEvent.PreviousCleanAsked -> s.copy(isConfirmingPreviousClean = s.previousBytes > 0, previousFreed = null, error = null)
+        FlowEvent.PreviousCleanCancelled -> s.copy(isConfirmingPreviousClean = false)
+        is FlowEvent.PreviousCleaned -> s.copy(isConfirmingPreviousClean = false, previousBytes = 0, previousFreed = e.freed, error = null)
+        is FlowEvent.PreviousCleanFailed -> s.copy(isConfirmingPreviousClean = false, previousFreed = null, error = e.error)
         FlowEvent.Back -> s.copy(screen = BACK[s.screen] ?: s.screen, error = null)
         is FlowEvent.KeyQueued -> s.copy(keyPassword = e.password, keyError = null)
         is FlowEvent.KeyFailed -> s.copy(keyError = e.error)
@@ -434,6 +447,7 @@ object InstallerFlow {
         val screen = findLoadedScreen(e.source)
         val error = InstallError.SOURCE_MISSING.takeIf { screen == Screen.FAILED }
         return s.copy(source = e.source, partitions = e.partitions, patches = e.patches, addons = e.addons, running = e.running, offer = null, isLoadersKept = e.isLoadersKept, loadersResult = null,
+            previousBytes = e.previousBytes, isConfirmingPreviousClean = false, previousFreed = null,
             developerMode = e.developerMode, developerDialog = null, developerResult = null,
             screen = screen, error = error, googleApps = e.source.stickGoogleApps > 0)
     }

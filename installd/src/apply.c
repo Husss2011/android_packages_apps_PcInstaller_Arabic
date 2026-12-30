@@ -703,15 +703,43 @@ int run_apply(const struct apply_job *job, struct package *pkg, install_progress
 	return *error ? -1 : 0;
 }
 
-int run_drop_previous(const struct apply_job *job, const char **error)
+/* What DROP_PREVIOUS may delete in the open folder (layout.h find_previous_files). */
+static int find_droppable(const struct apply_run *r, const char *names[PREVIOUS_FILES_MAX])
 {
+	struct replaced patched = find_replaced(r);
+	struct previous_keep keep = { r->job->is_previous, patched.kernel, patched.initrd };
+	return find_previous_files(r->folder, &keep, names);
+}
+
+int measure_previous(const struct apply_job *job, unsigned long long *bytes)
+{
+	const char *names[PREVIOUS_FILES_MAX];
+	struct apply_run *r = start_run(job, on_no_progress, NULL);
+	const char *error = r ? open_folder(r) : "io";
+	*bytes = error ? 0 : measure_previous_files(r->folder, names, find_droppable(r, names));
+	if (r)
+		end_run(r);
+	return error ? -1 : 0;
+}
+
+int run_drop_previous(const struct apply_job *job, unsigned long long *freed, const char **error)
+{
+	const char *names[PREVIOUS_FILES_MAX];
+	*freed = 0;
+	/* pc-init started system.old: deleting it would take the running system and the way back. */
+	*error = job->is_previous ? "previous_running" : NULL;
+	if (*error)
+		return -1;
 	struct apply_run *r = start_run(job, on_no_progress, NULL);
 	*error = r ? NULL : "io";
 	if (!r)
 		return -1;
 	*error = open_folder(r);
-	if (!*error && (remove_tree(in_folder(r, "system.old.img")) || remove_tree(in_folder(r, "system.old"))))
-		*error = "io";
+	int count = *error ? 0 : find_droppable(r, names);
+	*freed = measure_previous_files(r->folder, names, count);
+	for (int i = 0; i < count && !*error; i++)
+		*error = remove_tree(in_folder(r, names[i])) ? "io" : NULL;
+	/* The menus lose the "previous system" entry, or keep it with the right kernel when an update is staged. */
 	r->is_menu_changed = 1;
 	*error = *error ? *error : save_entry(r);
 	sync();

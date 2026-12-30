@@ -798,10 +798,28 @@ static const char *handle_loaders(const struct request *q)
 static const char *handle_drop_previous(const struct request *q)
 {
 	struct apply_job job;
+	unsigned long long freed = 0;
 	const char *error = open_running(q, &job);
 	if (!error)
-		run_drop_previous(&job, &error);
+		run_drop_previous(&job, &freed, &error);
 	q->s->count = 0; /* free space changed */
+	if (!error)
+		line_add_u64(q->ok, "freed", freed);
+	return error;
+}
+
+/* What "Remove previous systems" would free; nothing while the previous system runs. */
+static const char *handle_previous(const struct request *q)
+{
+	struct apply_job job;
+	unsigned long long bytes = 0;
+	const char *error = open_running(q, &job);
+	if (!error && measure_previous(&job, &bytes))
+		error = "mount_failed";
+	if (!error) {
+		line_add_u64(q->ok, "bytes", bytes);
+		line_add_u64(q->ok, "running_previous", (unsigned long long)job.is_previous);
+	}
 	return error;
 }
 
@@ -1342,7 +1360,8 @@ static const struct {
 	{ "FIND_UPDATE", handle_find_update }, { "ENROLL_KEY", handle_enroll_key },
 	{ "PACKAGE_INFO", handle_package_info }, { "APPLY_PACKAGE", handle_apply_package },
 	{ "LOADERS", handle_loaders }, { "REINSTALL_LOADERS", handle_reinstall_loaders },
-	{ "DROP_PREVIOUS", handle_drop_previous }, { "PATCHES", handle_patches },	 { "REMOVE_PATCH", handle_remove_patch },
+	{ "DROP_PREVIOUS", handle_drop_previous }, { "PREVIOUS", handle_previous },
+	{ "PATCHES", handle_patches },	 { "REMOVE_PATCH", handle_remove_patch },
 	{ "ADDONS", handle_addons },	 { "REMOVE_ADDON", handle_remove_addon },
 	{ "BOOT_MENU", handle_boot_menu }, { "SET_BOOT_MENU", handle_set_boot_menu },
 	{ "HIDE_BOOT_ENTRY", handle_hide_boot_entry },

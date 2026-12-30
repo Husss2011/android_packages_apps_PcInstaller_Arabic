@@ -144,6 +144,7 @@ fun UpdateHomeScreen(state: FlowState, busy: Boolean, actions: Actions) {
             composable { AddonsCard(state, busy, actions) },
             composable { UsbCard(busy, actions) },
             composable { BootMenuCard(state, busy, actions) },
+            composable { PreviousCard(state, busy, actions) }.takeIf { state.previousBytes > 0 || state.previousFreed != null },
             composable { FirmwareCard(busy) }.takeIf { hasFirmware },
             state.developerMode?.let { mode -> composable { DeveloperCard(mode, state, busy, actions) } },
         ))
@@ -293,6 +294,28 @@ private fun BootMenuCard(state: FlowState, busy: Boolean, actions: Actions) {
                     actions.reinstallLoaders, actions.cancelReinstallLoaders, R.string.loaders_confirm_button)
             }
         }
+    }
+}
+
+/** Free up space (#709): the previous systems an update keeps for the startup menu, with what removing them frees. */
+@Composable
+private fun PreviousCard(state: FlowState, busy: Boolean, actions: Actions) {
+    val context = LocalContext.current
+    ContentCard(title = stringResource(R.string.previous_section), icon = Icons.Rounded.Storage, accent = Accent.NEUTRAL) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (state.previousBytes > 0) {
+                Hint(stringResource(R.string.previous_hint, Texts.bytes(context, state.previousBytes)))
+                OutlinedButton(onClick = actions.askCleanPrevious, enabled = !busy) {
+                    IconLabel(Icons.Rounded.DeleteOutline, stringResource(R.string.previous_remove))
+                }
+            }
+            state.previousFreed?.let { Note(stringResource(R.string.previous_freed, Texts.bytes(context, it))) }
+        }
+    }
+    if (state.isConfirmingPreviousClean) {
+        ConfirmDialog(stringResource(R.string.previous_remove_title),
+            stringResource(R.string.previous_remove_body, Texts.bytes(context, state.previousBytes)),
+            actions.cleanPrevious, actions.cancelCleanPrevious, R.string.previous_remove_confirm)
     }
 }
 

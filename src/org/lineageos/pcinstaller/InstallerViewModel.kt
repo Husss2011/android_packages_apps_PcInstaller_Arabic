@@ -111,7 +111,7 @@ class InstallerViewModel(application: Application) : AndroidViewModel(applicatio
         }
 
     private fun load(client: InstallerClient): FlowEvent = client.info().fold(
-        { source -> client.partitions().fold({ FlowEvent.Loaded(source, it, findPatches(client, source), RunningSystem.read(), findAddons(client, source), findLoadersKept(client, source), findDeveloperMode(client, source)) }, FlowEvent::LoadFailed) },
+        { source -> client.partitions().fold({ FlowEvent.Loaded(source, it, findPatches(client, source), RunningSystem.read(), findAddons(client, source), findLoadersKept(client, source), findDeveloperMode(client, source), findPreviousBytes(client, source)) }, FlowEvent::LoadFailed) },
         FlowEvent::LoadFailed,
     )
 
@@ -126,6 +126,10 @@ class InstallerViewModel(application: Application) : AndroidViewModel(applicatio
     /** Only an installed system has developer mode; a daemon without DEVELOPER_MODE hides the card. */
     private fun findDeveloperMode(client: InstallerClient, source: SourceInfo): DeveloperMode? =
         source.installed?.let { client.developerMode().fold({ it }, { null }) }
+
+    /** Only an installed system has previous systems; a daemon without PREVIOUS shows none. */
+    private fun findPreviousBytes(client: InstallerClient, source: SourceInfo): Long =
+        source.installed?.let { client.previousBytes().fold({ it }, { 0L }) } ?: 0L
 
     /** Only an installed system keeps loaders; a daemon without LOADERS has none. */
     private fun findLoadersKept(client: InstallerClient, source: SourceInfo): Boolean =
@@ -267,6 +271,18 @@ class InstallerViewModel(application: Application) : AndroidViewModel(applicatio
         companionDir.deleteRecursively()
         companionFile = null
         return FlowEvent.Installed
+    }
+
+    fun askCleanPrevious() = on(FlowEvent.PreviousCleanAsked)
+
+    fun cancelCleanPrevious() = on(FlowEvent.PreviousCleanCancelled)
+
+    /** System updates > Free up space: deletes the previous systems; the screen stays and shows what was freed. */
+    fun cleanPrevious() {
+        if (_busy.value || !state.value.isConfirmingPreviousClean) return
+        runDaemon(FlowEvent::PreviousCleanFailed) { client ->
+            client.dropPrevious().fold(FlowEvent::PreviousCleaned, FlowEvent::PreviousCleanFailed)
+        }
     }
 
     fun askReinstallLoaders() = on(FlowEvent.LoadersAsked)

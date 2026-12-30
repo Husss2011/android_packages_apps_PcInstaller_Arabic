@@ -33,8 +33,14 @@ private val BACKABLE = setOf(
     Screen.PARTITIONS, Screen.FORMS, Screen.SUMMARY, Screen.FAILED, Screen.UPDATE_FOUND, Screen.PACKAGE, Screen.BOOT_MENU,
 )
 
-/** Update and patch files are .tar files, add-ons .zip files; that document providers may report under any type. */
-private val PACKAGE_TYPES = arrayOf("*/*")
+/**
+ * Update and patch files are .tar files, add-ons .zip files; document providers report them under any type (a .tar
+ * from a browser is often application/octet-stream), so every type is accepted and pc-installd tells them apart by
+ * their first bytes (#709). The named types keep them selectable where a picker matches types one by one.
+ */
+private val PACKAGE_TYPES = arrayOf(
+    "*/*", "application/x-tar", "application/octet-stream", "application/zip", "application/x-zip-compressed",
+)
 
 /** The Disks app, when this system has it. */
 private const val DISKS_PACKAGE = "org.lineageos.pcdisks"
@@ -197,6 +203,9 @@ fun InstallerApp(viewModel: InstallerViewModel, isLive: Boolean, onReboot: () ->
         askDropPrevious = viewModel::askDropPrevious,
         cancelDropPrevious = viewModel::cancelDropPrevious,
         dropPreviousAndApply = { viewModel.dropPreviousAndApply(locale) },
+        askCleanPrevious = viewModel::askCleanPrevious,
+        cancelCleanPrevious = viewModel::cancelCleanPrevious,
+        cleanPrevious = viewModel::cleanPrevious,
         askReinstallLoaders = viewModel::askReinstallLoaders,
         cancelReinstallLoaders = viewModel::cancelReinstallLoaders,
         reinstallLoaders = viewModel::reinstallLoaders,

@@ -70,6 +70,7 @@ object Texts {
         InstallError.ADDON_REQUIRES to R.string.error_addon_requires,
         InstallError.WRONG_BASE to R.string.error_wrong_base,
         InstallError.NO_ROOM to R.string.error_no_room,
+        InstallError.PREVIOUS_RUNNING to R.string.error_previous_running,
         InstallError.IO to R.string.error_io_error,
         InstallError.FILE_UNREADABLE to R.string.error_file_unreadable,
         InstallError.NETWORK to R.string.error_network,

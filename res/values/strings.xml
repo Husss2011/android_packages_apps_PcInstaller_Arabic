@@ -192,6 +192,14 @@
     <string name="no_room_drop_title">Delete the previous system?</string>
     <string name="no_room_drop_body">It will no longer be in the startup menu. The update then starts again.</string>
     <string name="no_room_drop_confirm">Delete</string>
+    <string name="previous_section">Free up space</string>
+    <string name="previous_hint">Previous systems use %1$s. You can remove them to free up space.</string>
+    <string name="previous_remove">Remove previous systems</string>
+    <string name="previous_remove_title">Remove previous systems?</string>
+    <string name="previous_remove_body">This frees %1$s. The startup menu will no longer offer the previous system.</string>
+    <string name="previous_remove_confirm">Remove</string>
+    <string name="previous_freed">%1$s freed.</string>
+    <string name="error_previous_running">The previous system is running. Restart into the current system, then try again.</string>
     <string name="error_file_unreadable">The file could not be opened. Choose it again.</string>
     <string name="check_for_updates">Check for updates</string>
     <string name="up_to_date">Your system is up to date.</string>

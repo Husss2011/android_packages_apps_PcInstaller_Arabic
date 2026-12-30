@@ -191,6 +191,14 @@
     <string name="no_room_drop_title">Удалить предыдущую систему?</string>
     <string name="no_room_drop_body">Она исчезнет из меню загрузки, после чего обновление запустится снова.</string>
     <string name="no_room_drop_confirm">Удалить</string>
+    <string name="previous_section">Освободить место</string>
+    <string name="previous_hint">Предыдущие версии системы занимают %1$s. Их можно удалить, чтобы освободить место.</string>
+    <string name="previous_remove">Удалить предыдущие версии</string>
+    <string name="previous_remove_title">Удалить предыдущие версии системы?</string>
+    <string name="previous_remove_body">Будет освобождено %1$s. В меню загрузки больше не будет предыдущей системы.</string>
+    <string name="previous_remove_confirm">Удалить</string>
+    <string name="previous_freed">Освобождено %1$s.</string>
+    <string name="error_previous_running">Сейчас запущена предыдущая система. Загрузите текущую систему и повторите попытку.</string>
     <string name="error_file_unreadable">Не удалось открыть файл. Выберите его снова.</string>
     <string name="check_for_updates">Проверить обновления</string>
     <string name="up_to_date">Установлена актуальная версия системы.</string>

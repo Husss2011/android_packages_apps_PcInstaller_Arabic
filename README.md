@@ -265,6 +265,14 @@ UEFI
 Boot#### + BootOrder             UEFI entry "LineageOS" starting shimx64.efi, first in the boot order (reused on
                                  reinstall; the older entry that started grubx64.efi directly is removed)
 
+32-bit UEFI on a 64-bit PC (fw_platform_size 32: Bay Trail tablets, #762), besides the above
+<ESP>/EFI/LineageOS/grubia32.efi GRUB for i386-efi from the live folder, unsigned (no 32-bit shim, so Secure Boot
+                                 off); it starts the 64-bit kernel and reads the same grub.cfg
+<ESP>/EFI/BOOT/BOOTIA32.EFI      the same GRUB, only when BOOTIA32.EFI did not exist or is ours (identical to
+                                 EFI/LineageOS/grubia32.efi); removed with the last menu
+Boot#### + BootOrder             the entry "LineageOS" starts grubia32.efi instead of shimx64.efi
+                                 Updates do not replace grubia32.efi yet; the menus only use what both GRUBs can do.
+
 BIOS
 sector 0 of the target disk      GRUB's boot.img; partition table and disk id kept, old boot code saved
 core.img                         in the GPT BIOS boot partition, else the free sectors before the first
@@ -394,7 +402,8 @@ With add-ons from the USB drive laid over the live session, `/` is an overlay wi
 (the source, or behind the ISO's loop device for an ISO file on Ventoy) is mounted at `/mnt/pc-installd/stick` only to
 look into `lineage-pc-addons/`, read-only or, when pc-init keeps it read-write for the boot logs, read-write.
 The ISO must hold `<folder>/{kernel,initrd.img,system.img,grubx64.efi,shimx64.efi,mmx64.efi,
-ENROLL_THIS_KEY_IN_MOKMANAGER.der,install-live.id}` and `<folder>/grub-pc/{boot.img,core.img,i386-pc/}`.
+ENROLL_THIS_KEY_IN_MOKMANAGER.der,install-live.id}` and `<folder>/grub-pc/{boot.img,core.img,i386-pc/}`; an install on
+32-bit UEFI also needs `<folder>/grubia32.efi`.
 
 **Installed system.** `pc.src=` and `pc.id=` come from `/proc/cmdline`; the install's partition is the device
 behind `/` (through its loop device for `system.img`). A live USB drive is any other partition holding

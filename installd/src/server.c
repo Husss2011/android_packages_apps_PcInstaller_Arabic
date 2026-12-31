@@ -78,6 +78,14 @@ static int ensure_running(struct server *s)
 	return s->running_state > 0 ? 0 : -1;
 }
 
+/* A drive that leaves with the live system (a USB stick) is out whole, its EFI partition too (#435). On the computer's
+ * own disk (an ISO file booted by Ventoy from a Windows partition, #755) only the partition holding the live system
+ * is: the disk stays, and its other partitions are what the person installs to. */
+static const char *find_source_mark(const struct server *s)
+{
+	return !s->src.part[0] || is_removable_disk(s->env, s->src.disk) ? s->src.disk : s->src.part;
+}
+
 static void refresh_partitions(struct server *s)
 {
 	s->count = find_partitions(s->env, s->ops, s->parts, MAX_PARTITIONS);
@@ -87,7 +95,7 @@ static void refresh_partitions(struct server *s)
 	 * there (an HP Pavilion with the ISO's files left on its Linux partition). */
 	apply_iso_marks(s->parts, s->count, s->src.iso_id);
 	if (s->src_found || s->src_state > 0) {
-		apply_source_mark(s->parts, s->count, s->src.disk);
+		apply_source_mark(s->parts, s->count, find_source_mark(s));
 		return;
 	}
 	apply_live_markers(s->parts, s->count);

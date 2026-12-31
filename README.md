@@ -441,6 +441,15 @@ node `/dev/sdX`, whose `lo_device` is the tmpfs of `/dev` (major 0, no block dev
 chain at `loop0` on a stick written with dd or Linux Mint's USB image writer, and the install took the stick's EFI
 partition again (20261224-2034, Lenovo E41-25). Ventoy was not affected (its ISO is a file on the stick's partition).
 
+**An ISO file on the computer's own disk (#755).** Ventoy also boots an ISO file kept on an internal disk (a Windows
+or data partition), and pc-init then finds the live system on that disk. Marking the whole disk at the end of the loop
+chain made the internal SSD of a Dell Latitude 5490 "the LineageOS USB drive", with every partition greyed out and no
+place left to install. Only a drive that leaves with the live system (removable, on USB or an SD card,
+`is_removable_disk`) is now out whole, its EFI partition too; on the computer's own disk only the partition at the end of
+the chain (`live_source.part`, the one holding the ISO file or the live folder) is the source. The disk itself still
+shows as the live drive in the app, so formatting it, creating a partition in its free space and shrinking its
+partitions stay refused.
+
 **The live drive by its ISO, not its name (#574).** A stick that is reset or plugged in again comes back under another
 name, while the loop devices of the live system still point at the old one. On the way along the loop chain pc-installd
 reads the ISO 9660 primary volume descriptor (at 32 KiB) and keeps its volume name and creation time as the ISO's id.
